@@ -1,0 +1,43 @@
+# Desenvolvimento local. Em produção: segredos geridos fora do repositório e Nginx/TLS à frente.
+x-backend: &backend
+  build: ./backend
+  env_file: ./backend/.env
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_healthy}
+  volumes:
+    - identity_data:/data/identity
+
+services:
+  db:
+    image: postgres:16-alpine
+    env_file: ./backend/.env
+    volumes: [pg_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  backend:
+    <<: *backend
+    ports: ["127.0.0.1:8000:8000"]
+    deploy: {resources: {limits: {cpus: "1.0", memory: 512M}}}
+  worker:
+    <<: *backend
+    entrypoint: []
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-B", "--loglevel=INFO", "--concurrency=2"]
+    deploy: {resources: {limits: {cpus: "0.5", memory: 384M}}}
+
+volumes:
+  pg_data:
+  redis_data:
+  identity_data:
