@@ -19,7 +19,7 @@ PROTECTED = [("get", "/api/v1/users/me"), ("patch", "/api/v1/users/me"), ("get",
 
 @pytest.mark.parametrize("method,path", PROTECTED)
 def test_private_routes_require_authentication(client, method, path):
-    assert getattr(client, method)(path, json={}).status_code == 401
+    assert client.request(method.upper(), path, json={}).status_code == 401
 
 
 @pytest.mark.parametrize("path", ["/api/v1/admin/users", "/api/v1/admin/audit-logs", "/api/v1/admin/fraud-alerts",
