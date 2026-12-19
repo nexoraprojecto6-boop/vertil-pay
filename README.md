@@ -1,6 +1,6 @@
 # VERTIL PAY — Backend Foundation V1
 
-Plataforma de serviços financeiros digitais (mercado angolano primeiro). Esta entrega contém **apenas o backend** (modular monolith FastAPI). Frontend, Flutter e painel admin ficam para fases seguintes.
+Plataforma de serviços financeiros digitais (mercado angolano primeiro). Contém o **backend** (Fase 1, modular monolith FastAPI) o **frontend Web** (Fase 2, React + TypeScript em `frontend/`) e a **app móvel** (Fase 3, Flutter em `mobile/`, ainda não compilada — ver `mobile/README.md`). O painel admin fica para a fase seguinte.
 
 > **Estado honesto da entrega:** consulte a secção "Estado de verificação" abaixo e `docs/DEVELOPMENT_ROADMAP.md`. Nenhum fornecedor financeiro ou de identidade real está integrado: existem apenas adaptadores **MOCK/SANDBOX** claramente identificados.
 
@@ -15,6 +15,7 @@ python3 -c "import secrets;print(secrets.token_urlsafe(64))"                    
 python3 -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())"     # DATA_ENCRYPTION_KEYS
 docker compose up --build
 ```
+- Frontend Web: http://localhost:8080 (ver `frontend/README.md`)
 - API: http://localhost:8000/api/v1/health  · documentação OpenAPI: http://localhost:8000/docs (só fora de produção)
 - As migrações Alembic são aplicadas automaticamente no arranque do contentor `backend`.
 - Criar administrador: `docker compose exec -e ADMIN_EMAIL=admin@exemplo.ao -e ADMIN_PASSWORD='...' backend python scripts/create_admin.py`

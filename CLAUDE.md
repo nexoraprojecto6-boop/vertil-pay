@@ -1,7 +1,7 @@
 # CLAUDE.md — contexto técnico permanente do VERTIL PAY
 
 ## Objetivo
-Plataforma de serviços financeiros digitais (Angola primeiro): contas, identidade (VERTIL IDENTITY), carteiras/ledger (VERTIL WALLET), segurança/antifraude (VERTIL SECURITY). **Fase 1 = só backend.** Não iniciar frontend/Flutter/admin sem pedido explícito.
+Plataforma de serviços financeiros digitais (Angola primeiro): contas, identidade (VERTIL IDENTITY), carteiras/ledger (VERTIL WALLET), segurança/antifraude (VERTIL SECURITY). **Fase 1 = backend (concluída). Fase 2 = frontend Web React+TS em `frontend/` (concluída, compila).** **Fase 3 = app Flutter em `mobile/` (escrita, NUNCA compilada).** Não iniciar painel admin sem pedido explícito.
 
 ## Regras do projeto (do Master Prompt)
 - Nunca inventar integrações, URLs, credenciais ou assinaturas de fornecedores; usar apenas adaptadores identificados como MOCK/SANDBOX até existir fornecedor real. Nunca apresentar simulação como real.
@@ -39,3 +39,11 @@ Escritos em `backend/tests/{unit,integration,security,load}`. **Estado: só 2 te
 
 ## Próximas tarefas
 Ver `docs/DEVELOPMENT_ROADMAP.md`.
+
+## Frontend Web (Fase 2)
+Vite + React 18 + TS + React Router, sem UI libs. `src/api` (cliente com refresh single-flight, endpoints tipados), `src/auth` (AuthContext), `src/pages`, `src/components`, `src/utils` (money como string, hooks). Access token em memória; refresh token em sessionStorage (ver frontend/README.md). Dinheiro nunca como `number`. Operações financeiras enviam `Idempotency-Key`.
+Estado: `tsc` e `vite build` passam; sem testes automáticos; nunca testado contra o backend a correr. Falta: painel admin (rotas `/admin/*` sem UI), testes (Vitest/Playwright), QR MFA, cookies httpOnly.
+
+## App móvel (Fase 3)
+Flutter/Dart 3 + provider + http + flutter_secure_storage + image_picker + uuid. `lib/core` (config, api_client com refresh single-flight, models, money como String, services = fachada VertilApi), `lib/state/auth_state.dart`, `lib/screens`, `lib/widgets`. Sem `android/`/`ios/` (gerar com `flutter create`; ajustes em `mobile/platform_setup/`).
+Estado: **nunca compilada/analisada/testada** (sem SDK no ambiente de criação). Primeira tarefa: `flutter create ... && flutter analyze && flutter test` e corrigir. Falta: biometria local, pinning, FLAG_SECURE, push, testes de widgets, painel admin (rotas `/admin/*` sem UI).

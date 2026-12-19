@@ -37,6 +37,13 @@ services:
     command: ["celery", "-A", "app.workers.celery_app", "worker", "-B", "--loglevel=INFO", "--concurrency=2"]
     deploy: {resources: {limits: {cpus: "0.5", memory: 384M}}}
 
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    ports: ["127.0.0.1:8080:80"]
+    deploy: {resources: {limits: {cpus: "0.25", memory: 128M}}}
+
+
 volumes:
   pg_data:
   redis_data:
