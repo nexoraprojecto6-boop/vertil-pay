@@ -100,8 +100,9 @@ class Settings(BaseSettings):
     fraud_new_account_hours: int = 24
 
     # --- Notificações ---
-    email_backend: str = "console"  # console | memory
+    email_backend: str = "console"  # console | memory | resend
     email_from: str = "no-reply@vertil.example"
+    email_api_key: str | None = None  # chave da API do fornecedor de email (só em variável de ambiente)
 
     @field_validator("database_url", mode="before")
     @classmethod
@@ -130,6 +131,8 @@ class Settings(BaseSettings):
                 problems.append("ALLOWED_HOSTS não pode ser '*'")
             if self.email_backend == "console":
                 problems.append("EMAIL_BACKEND=console não é permitido")
+            if self.email_backend == "resend" and not self.email_api_key:
+                problems.append("EMAIL_API_KEY em falta para EMAIL_BACKEND=resend")
             if problems:
                 raise ValueError("Configuração inválida para " + self.environment + ": " + "; ".join(problems))
         return self
