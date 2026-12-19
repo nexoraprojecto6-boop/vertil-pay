@@ -16,11 +16,15 @@ class Perm(StrEnum):
     FRAUD_RESOLVE = "fraud:resolve"
     AUDIT_READ = "audit:read"
     RECONCILIATION_RUN = "reconciliation:run"
+    P2P_PARTNERS_REVIEW = "p2p:partners_review"
+    P2P_DISPUTES_RESOLVE = "p2p:disputes_resolve"
+    FX_MANAGE = "fx:manage"
 
 
 ROLE_PERMISSIONS: dict[RoleName, set[Perm]] = {
     RoleName.USER: set(),
     RoleName.OPERATOR: {Perm.USERS_READ_ANY, Perm.IDENTITY_REVIEW, Perm.WITHDRAWALS_REVIEW,
-                        Perm.PAYMENTS_REVIEW, Perm.FRAUD_READ, Perm.FRAUD_RESOLVE},
+                        Perm.PAYMENTS_REVIEW, Perm.FRAUD_READ, Perm.FRAUD_RESOLVE,
+                        Perm.P2P_PARTNERS_REVIEW, Perm.P2P_DISPUTES_RESOLVE},
     RoleName.ADMIN: set(Perm),
 }

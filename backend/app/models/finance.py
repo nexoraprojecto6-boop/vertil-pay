@@ -13,13 +13,14 @@ from app.database.types import UTCDateTime
 from app.models.mixins import CreatedAt, Timestamps, UUIDPk, enum_type
 
 MONEY = Numeric(20, 4)
+CCY = String(8)  # "USDC" tem 4 letras (antes String(3))
 
 
 class Wallet(Base, UUIDPk, Timestamps):
     __tablename__ = "wallets"
     __table_args__ = (UniqueConstraint("user_id", "currency", name="uq_wallets_user_currency"),)
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), index=True, nullable=False)
-    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    currency: Mapped[str] = mapped_column(CCY, nullable=False)
     status: Mapped[WalletStatus] = mapped_column(enum_type(WalletStatus), default=WalletStatus.ACTIVE, nullable=False)
     # Contador usado como bloqueio de linha para serializar lançamentos concorrentes. NÃO é um saldo.
     version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
@@ -30,7 +31,7 @@ class LedgerAccount(Base, UUIDPk, CreatedAt):
     code: Mapped[str] = mapped_column(String(96), unique=True, nullable=False)
     type: Mapped[LedgerAccountType] = mapped_column(enum_type(LedgerAccountType), nullable=False)
     kind: Mapped[LedgerAccountKind] = mapped_column(enum_type(LedgerAccountKind), nullable=False)
-    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    currency: Mapped[str] = mapped_column(CCY, nullable=False)
     wallet_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("wallets.id"), index=True)
 
 
@@ -38,7 +39,7 @@ class LedgerTransaction(Base, UUIDPk, CreatedAt):
     __tablename__ = "ledger_transactions"
     reference: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)  # idempotência contabilística
     type: Mapped[LedgerTxType] = mapped_column(enum_type(LedgerTxType), nullable=False)
-    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    currency: Mapped[str] = mapped_column(CCY, nullable=False)
     description: Mapped[str | None] = mapped_column(String(255))
     reverses_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("ledger_transactions.id"), unique=True)
 
@@ -67,7 +68,7 @@ class Deposit(Base, UUIDPk, Timestamps):
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), index=True, nullable=False)
     wallet_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("wallets.id"), index=True, nullable=False)
     amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
-    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    currency: Mapped[str] = mapped_column(CCY, nullable=False)
     status: Mapped[DepositStatus] = mapped_column(enum_type(DepositStatus), default=DepositStatus.PENDING, nullable=False)
     reference: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     provider: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -86,7 +87,7 @@ class Withdrawal(Base, UUIDPk, Timestamps):
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), index=True, nullable=False)
     wallet_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("wallets.id"), index=True, nullable=False)
     amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
-    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    currency: Mapped[str] = mapped_column(CCY, nullable=False)
     status: Mapped[WithdrawalStatus] = mapped_column(enum_type(WithdrawalStatus),
                                                      default=WithdrawalStatus.PENDING_REVIEW, nullable=False)
     reference: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
@@ -117,7 +118,7 @@ class Payment(Base, UUIDPk, Timestamps):
     payer_wallet_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("wallets.id"), index=True, nullable=False)
     payee_wallet_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("wallets.id"), index=True, nullable=False)
     amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
-    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    currency: Mapped[str] = mapped_column(CCY, nullable=False)
     status: Mapped[PaymentStatus] = mapped_column(enum_type(PaymentStatus), nullable=False)
     reference: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     description: Mapped[str | None] = mapped_column(String(140))
@@ -139,7 +140,7 @@ class FinancialTransaction(Base, UUIDPk, CreatedAt):
     wallet_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("wallets.id"), nullable=False)
     type: Mapped[FinancialTxType] = mapped_column(enum_type(FinancialTxType), nullable=False)
     amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
-    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    currency: Mapped[str] = mapped_column(CCY, nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False)
     reference_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)  # id da operação de origem
     reference: Mapped[str] = mapped_column(String(64), nullable=False)

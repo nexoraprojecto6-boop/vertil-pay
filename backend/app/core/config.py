@@ -70,18 +70,30 @@ class Settings(BaseSettings):
     identity_provider: str = "mock"
     identity_consent_version: str = "2026-01"
 
-    # --- Financeiro ---
-    supported_currencies: list[str] = ["AOA", "USD"]
-    default_currency: str = "AOA"
-    deposit_min: Decimal = Decimal("100.00")
-    deposit_max: Decimal = Decimal("5000000.00")
+    # --- Financeiro (moeda interna única: USDC) ---
+    supported_currencies: list[str] = ["USDC"]
+    default_currency: str = "USDC"
+    deposit_min: Decimal = Decimal("5.00")
+    deposit_max: Decimal = Decimal("10000.00")
     deposit_expiry_hours: int = 24
-    withdrawal_min: Decimal = Decimal("500.00")
-    withdrawal_max: Decimal = Decimal("2000000.00")
-    withdrawal_daily_limit: Decimal = Decimal("3000000.00")
-    withdrawal_approval_threshold: Decimal = Decimal("1000000.00")
-    payment_min: Decimal = Decimal("1.00")
-    payment_max: Decimal = Decimal("2000000.00")
+    withdrawal_min: Decimal = Decimal("5.00")
+    withdrawal_max: Decimal = Decimal("10000.00")
+    withdrawal_daily_limit: Decimal = Decimal("20000.00")
+    withdrawal_approval_threshold: Decimal = Decimal("5000.00")
+    payment_min: Decimal = Decimal("0.50")
+    payment_max: Decimal = Decimal("10000.00")
+
+    # --- P2P (parceiros/agentes) ---
+    p2p_require_identity: bool = True
+    p2p_min_order_usdc: Decimal = Decimal("5.00")
+    p2p_max_order_usdc: Decimal = Decimal("10000.00")
+    p2p_offer_ttl_minutes: int = 15            # tempo para algum parceiro aceitar
+    p2p_pay_deadline_minutes: int = 30         # tempo para pagar depois de aceite
+    p2p_partner_min_balance_usdc: Decimal = Decimal("500.00")  # saldo inicial exigido para ser/estar ativo
+    p2p_partner_daily_limit_usdc: Decimal = Decimal("20000.00")
+    p2p_partner_online_window_minutes: int = 10  # sem sinal de vida => deixa de receber pedidos
+    p2p_fee_bps: int = 100                     # taxa da operação (100 = 1%), cobrada sobre o USDC
+    p2p_partner_share_pct: int = 50            # % da taxa que vai para o parceiro (comissão)
 
     # --- Fornecedores de pagamento ---
     payment_provider: str = "mock"
@@ -94,7 +106,7 @@ class Settings(BaseSettings):
     # --- Antifraude ---
     fraud_velocity_window_minutes: int = 10
     fraud_velocity_max_ops: int = 5
-    fraud_large_amount: dict[str, Decimal] = {"AOA": Decimal("500000"), "USD": Decimal("1000")}
+    fraud_large_amount: dict[str, Decimal] = {"USDC": Decimal("1000")}
     fraud_review_threshold: int = 40
     fraud_hold_threshold: int = 80
     fraud_new_account_hours: int = 24
