@@ -5,6 +5,7 @@ Revises: ${down_revision | comma,n}
 """
 from alembic import op
 import sqlalchemy as sa
+import app.database.types
 ${imports if imports else ""}
 
 revision = ${repr(up_revision)}
