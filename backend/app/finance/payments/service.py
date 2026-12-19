@@ -64,7 +64,7 @@ class PaymentService:
                                          reference_id=p.id, reference=p.reference, description=description))
         add_history(self.db, "payment", p.id, None, p.status.value, "created", user.id)
         ctx = RiskContext(user=user, operation="PAYMENT", amount=amount, currency=payer.currency,
-                          now=datetime.now(UTC))
+                          now=datetime.now(UTC), persisted=True)
         assessment = self.antifraud.evaluate(ctx)
         self.antifraud.raise_alert(ctx, assessment, "payment", p.id)
         p.risk_score = assessment.score

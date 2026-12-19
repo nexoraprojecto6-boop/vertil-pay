@@ -54,7 +54,7 @@ def test_mock_provider_sends_to_manual_review_and_operator_approves(h, app):
     vid, art = pending[0]["id"], pending[0]["artifacts"][0]["id"]
     img = h.client.get(f"/api/v1/admin/identity/{vid}/artifacts/{art}", headers=op)
     assert img.status_code == 200 and img.content[:4] == b"\x89PNG"
-    dec = h.client.post(f"/api/v1/admin/identity/{vid}/review", headers=op, json={"decision": "APPROVED", "reason": "ok"})
+    dec = h.client.post(f"/api/v1/admin/identity/{vid}/review", headers=op, json={"decision": "APPROVED", "reason": "documento valido"})
     assert dec.json()["status"] == "VERIFIED"
     assert h.client.get("/api/v1/users/me", headers=headers).json()["identity_status"] == "VERIFIED"
     audit = h.client.get("/api/v1/admin/audit-logs?action=identity.artifact_accessed",

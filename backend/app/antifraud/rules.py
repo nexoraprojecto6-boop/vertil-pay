@@ -20,6 +20,7 @@ class RiskContext:
     currency: str
     now: datetime
     destination_fingerprint: str | None = None
+    persisted: bool = False  # a operação actual já está gravada e é contada em _ops_since
 
 
 @dataclass
@@ -38,7 +39,7 @@ def _ops_since(db: Session, user_id: uuid.UUID, since: datetime) -> int:
 
 
 def rule_velocity(db: Session, s: Settings, c: RiskContext) -> RuleResult | None:
-    n = _ops_since(db, c.user.id, c.now - timedelta(minutes=s.fraud_velocity_window_minutes))
+    n = _ops_since(db, c.user.id, c.now - timedelta(minutes=s.fraud_velocity_window_minutes)) - (1 if c.persisted else 0)
     if n >= s.fraud_velocity_max_ops:
         return RuleResult("VELOCITY", 40, f"{n} operações nos últimos {s.fraud_velocity_window_minutes} min")
     return None
