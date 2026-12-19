@@ -25,6 +25,9 @@ services:
     dockerContext: ./backend
     healthCheckPath: /api/v1/health
     envVars:
+      # O Dockerfile escuta na porta 8000.
+      - key: PORT
+        value: "8000"
       - key: ENVIRONMENT
         value: development
       - key: DEBUG
@@ -40,7 +43,8 @@ services:
         generateValue: true
       - key: MOCK_WEBHOOK_SECRET
         generateValue: true
-      # Chave Fernet: gera-a tu e cola-a quando a Render a pedir (ver instruções).
+      # Chave Fernet: gera-a tu e cola-a quando a Render a pedir.
+      #   openssl rand -base64 32 | tr '+/' '-_'
       - key: DATA_ENCRYPTION_KEYS
         sync: false
       # Fornecedores simulados (os únicos que existem):

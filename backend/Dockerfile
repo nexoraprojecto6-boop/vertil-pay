@@ -6,7 +6,7 @@ COPY requirements/ requirements/
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 COPY . .
-RUN useradd --create-home --uid 10001 vertil && mkdir -p /data/identity && chown -R vertil /data /app
+RUN useradd --create-home --uid 10001 vertil && mkdir -p /data/identity && chmod +x scripts/entrypoint.sh && chown -R vertil /data /app
 USER vertil
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl -fsS http://localhost:8000/api/v1/health || exit 1
