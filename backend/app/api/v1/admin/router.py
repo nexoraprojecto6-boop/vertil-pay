@@ -20,8 +20,8 @@ from app.models.finance import Payment, Withdrawal
 from app.models.identity import IdentityVerification
 from app.models.system import AuditLog, FraudAlert
 from app.models.user import User
-from app.schemas.admin import (AuditLogOut, FraudAlertOut, ReconciliationOut, ResolveAlertIn, RoleUpdateIn,
-                               StatusUpdateIn)
+from app.schemas.admin import (AdminPaymentOut, AdminWithdrawalOut, AuditLogOut, FraudAlertOut, ReconciliationOut,
+                               ResolveAlertIn, RoleUpdateIn, StatusUpdateIn)
 from app.schemas.common import Page, PageParams
 from app.schemas.finance import PaymentOut, ReasonIn, WithdrawalOut
 from app.schemas.identity import AdminIdentityOut, ReviewIn
@@ -117,14 +117,14 @@ def read_artifact(verification_id: uuid.UUID, artifact_id: uuid.UUID, request: R
 
 
 # ---------------- levantamentos ----------------
-@router.get("/withdrawals", response_model=Page[WithdrawalOut])
+@router.get("/withdrawals", response_model=Page[AdminWithdrawalOut])
 def list_withdrawals(p: PageParams = Depends(), status: WithdrawalStatus | None = None,
                      _: User = Depends(require_permission(Perm.WITHDRAWALS_REVIEW)), db: Session = Depends(get_db)):
     conds = [Withdrawal.status == status] if status else []
     total = db.scalar(select(func.count()).select_from(Withdrawal).where(*conds))
     rows = db.scalars(select(Withdrawal).where(*conds).order_by(Withdrawal.created_at).offset(p.offset)
                       .limit(p.page_size)).all()
-    return p.wrap([WithdrawalOut.model_validate(r) for r in rows], total)
+    return p.wrap([AdminWithdrawalOut.model_validate(r) for r in rows], total)
 
 
 @router.post("/withdrawals/{withdrawal_id}/approve", response_model=WithdrawalOut)
@@ -142,6 +142,16 @@ def reject_withdrawal(withdrawal_id: uuid.UUID, body: ReasonIn, request: Request
 
 
 # ---------------- pagamentos ----------------
+@router.get("/payments", response_model=Page[AdminPaymentOut])
+def list_payments(p: PageParams = Depends(), status: PaymentStatus | None = None,
+                  _: User = Depends(require_permission(Perm.PAYMENTS_REVIEW)), db: Session = Depends(get_db)):
+    conds = [Payment.status == status] if status else []
+    total = db.scalar(select(func.count()).select_from(Payment).where(*conds))
+    rows = db.scalars(select(Payment).where(*conds).order_by(Payment.created_at.desc()).offset(p.offset)
+                      .limit(p.page_size)).all()
+    return p.wrap([AdminPaymentOut.model_validate(r) for r in rows], total)
+
+
 @router.post("/payments/{payment_id}/approve", response_model=PaymentOut)
 def approve_payment(payment_id: uuid.UUID, request: Request,
                     reviewer: User = Depends(require_permission(Perm.PAYMENTS_REVIEW)),

@@ -26,6 +26,7 @@ Autenticação: `Authorization: Bearer <access_token>`. Erros: `{"error": {"code
 | POST | `/webhooks/{provider}` | assinatura HMAC | idempotente |
 | GET | `/admin/users`; PATCH `/admin/users/{id}/status|role` | RBAC | |
 | GET | `/admin/identity/pending`; POST `/admin/identity/{id}/review`; GET `.../artifacts/{aid}` | `identity:review` | acesso a imagens auditado |
+| GET | `/admin/payments?status=` | `payments:review` | lista para revisão (novo na Fase 4) |
 | GET | `/admin/withdrawals`; POST `/admin/withdrawals/{id}/approve|reject` | `withdrawals:review` | |
 | POST | `/admin/payments/{id}/approve|reject` / `/reverse` | `payments:review` / `payments:reverse` | |
 | GET/POST | `/admin/fraud-alerts`, `/{id}/resolve` | `fraud:*` | |

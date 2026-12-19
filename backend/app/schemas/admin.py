@@ -1,7 +1,9 @@
 import uuid
 from datetime import datetime
+from decimal import Decimal
 
-from app.core.constants import AccountStatus, FraudAlertStatus, FraudDecision, RoleName
+from app.core.constants import (AccountStatus, FraudAlertStatus, FraudDecision, PaymentStatus, RoleName,
+                                WithdrawalStatus)
 from app.schemas.common import ORMModel, StrictModel
 from pydantic import Field
 
@@ -49,4 +51,38 @@ class ReconciliationOut(ORMModel):
     ok: bool
     checked: dict
     discrepancies: list
+    created_at: datetime
+
+
+class AdminWithdrawalOut(ORMModel):
+    """Vista de revisão: inclui utilizador, risco e motivo da retenção (nunca o destino completo)."""
+    id: uuid.UUID
+    user_id: uuid.UUID
+    wallet_id: uuid.UUID
+    amount: Decimal
+    currency: str
+    status: WithdrawalStatus
+    reference: str
+    destination_masked: str
+    risk_score: int
+    review_reason: str | None
+    reviewed_by: uuid.UUID | None
+    rejection_reason: str | None
+    contested_at: datetime | None
+    contest_reason: str | None
+    created_at: datetime
+
+
+class AdminPaymentOut(ORMModel):
+    id: uuid.UUID
+    reference: str
+    payer_user_id: uuid.UUID
+    payer_wallet_id: uuid.UUID
+    payee_wallet_id: uuid.UUID
+    amount: Decimal
+    currency: str
+    status: PaymentStatus
+    description: str | None
+    risk_score: int
+    reason: str | None
     created_at: datetime

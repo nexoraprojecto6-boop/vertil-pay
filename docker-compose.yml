@@ -44,6 +44,12 @@ services:
     deploy: {resources: {limits: {cpus: "0.25", memory: 128M}}}
 
 
+  admin:
+    build: ./admin
+    depends_on: [backend]
+    ports: ["127.0.0.1:8081:80"]   # expor só por VPN/rede interna em produção
+    deploy: {resources: {limits: {cpus: "0.25", memory: 128M}}}
+
 volumes:
   pg_data:
   redis_data:

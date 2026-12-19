@@ -1,0 +1,15 @@
+name: web-ci
+on:
+  push: {paths: ["frontend/**", "admin/**"]}
+  pull_request: {paths: ["frontend/**", "admin/**"]}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy: {matrix: {app: [frontend, admin]}}
+    defaults: {run: {working-directory: "${{ matrix.app }}"}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: npm ci
+      - run: npm run build

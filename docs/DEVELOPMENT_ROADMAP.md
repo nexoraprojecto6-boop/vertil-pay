@@ -13,4 +13,4 @@
 8. Funcionalidades: múltiplas moedas/câmbio, comissões, extratos PDF, limites por nível KYC, disputas completas.
 
 ## Fases seguintes (ordem oficial)
-2. Frontend Web (**entregue**, ver frontend/README.md) · 3. App Flutter Android/iOS (**escrita, por compilar**, ver mobile/README.md) · 4. Painel administrativo · 5. Integrações reais · 6. Preparação para produção.
+2. Frontend Web (**entregue**, ver frontend/README.md) · 3. App Flutter Android/iOS (**escrita, por compilar**, ver mobile/README.md) · 4. Painel administrativo (**entregue**, ver admin/README.md) · 5. Integrações reais · 6. Preparação para produção.

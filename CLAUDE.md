@@ -1,7 +1,7 @@
 # CLAUDE.md — contexto técnico permanente do VERTIL PAY
 
 ## Objetivo
-Plataforma de serviços financeiros digitais (Angola primeiro): contas, identidade (VERTIL IDENTITY), carteiras/ledger (VERTIL WALLET), segurança/antifraude (VERTIL SECURITY). **Fase 1 = backend (concluída). Fase 2 = frontend Web React+TS em `frontend/` (concluída, compila).** **Fase 3 = app Flutter em `mobile/` (escrita, NUNCA compilada).** Não iniciar painel admin sem pedido explícito.
+Plataforma de serviços financeiros digitais (Angola primeiro): contas, identidade (VERTIL IDENTITY), carteiras/ledger (VERTIL WALLET), segurança/antifraude (VERTIL SECURITY). **Fase 1 = backend (concluída). Fase 2 = frontend Web React+TS em `frontend/` (concluída, compila).** **Fase 3 = app Flutter em `mobile/` (escrita, NUNCA compilada).** **Fase 4 = painel admin React+TS em `admin/` (compila; sem testes).** Próximas: impor MFA a staff no backend, reabrir contestações, produção.
 
 ## Regras do projeto (do Master Prompt)
 - Nunca inventar integrações, URLs, credenciais ou assinaturas de fornecedores; usar apenas adaptadores identificados como MOCK/SANDBOX até existir fornecedor real. Nunca apresentar simulação como real.
@@ -47,3 +47,8 @@ Estado: `tsc` e `vite build` passam; sem testes automáticos; nunca testado cont
 ## App móvel (Fase 3)
 Flutter/Dart 3 + provider + http + flutter_secure_storage + image_picker + uuid. `lib/core` (config, api_client com refresh single-flight, models, money como String, services = fachada VertilApi), `lib/state/auth_state.dart`, `lib/screens`, `lib/widgets`. Sem `android/`/`ios/` (gerar com `flutter create`; ajustes em `mobile/platform_setup/`).
 Estado: **nunca compilada/analisada/testada** (sem SDK no ambiente de criação). Primeira tarefa: `flutter create ... && flutter analyze && flutter test` e corrigir. Falta: biometria local, pinning, FLAG_SECURE, push, testes de widgets, painel admin (rotas `/admin/*` sem UI).
+
+## Painel administrativo (Fase 4)
+`admin/` (Vite+React+TS, porta 5174, compose 8081). Tokens só em memória + logout por inatividade; só OPERATOR/ADMIN. Páginas: Overview, IdentityReview (imagens via blob, acesso auditado), Operations (levantamentos/pagamentos), Monitoring (alertas, auditoria, reconciliação), Users. O RBAC real está no backend; a UI espelha `ROLE_PERMISSIONS`.
+Backend alterado na fase 4: `GET /admin/payments` novo; `/admin/withdrawals` devolve `AdminWithdrawalOut`; teste `test_admin_lists.py` (não executado).
+Pendentes: MFA obrigatório para staff (backend), ação para reabrir contestações, paginação da lista de identidades, detalhe de utilizador/ledger/webhooks (endpoints em falta), testes do painel.
