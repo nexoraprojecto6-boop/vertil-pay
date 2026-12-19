@@ -1,0 +1,29 @@
+# Blueprint da Render para o backend VERTIL PAY.
+# Na Render: New > Blueprint > escolher este repositório.
+# Plano "free": serve para testar (adormece após 15 min; Postgres expira em 30 dias).
+# Para produção, muda "plan" para um plano pago.
+
+databases:
+  - name: vertil-db
+    plan: free
+    databaseName: vertil
+    user: vertil
+
+services:
+  - type: web
+    name: vertil-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: vertil-db
+          property: connectionString
+      # Segredos e restantes variáveis: preenche no painel da Render (Environment),
+      # com os nomes de backend/.env.example. NUNCA os escrevas neste ficheiro.
+      # Para cada uma que quiseres pedir no assistente do Blueprint, acrescenta:
+      #   - key: NOME_DA_VARIAVEL
+      #     sync: false
