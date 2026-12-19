@@ -2,11 +2,24 @@
 from decimal import Decimal
 from functools import lru_cache
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEV_SECRET = "dev-only-insecure-secret-key-change-me-0000000000"
 _DEV_WEBHOOK_SECRET = "dev-only-mock-webhook-secret"
+
+
+def normalize_database_url(url: str) -> str:
+    """Força o driver psycopg2 (instalado em requirements) em URLs PostgreSQL.
+
+    Aceita os formatos que o Render/Heroku e o SQLAlchemy usam:
+    postgres://, postgresql://, postgresql+psycopg://
+    """
+    url = url.strip()
+    for prefix in ("postgres://", "postgresql://", "postgresql+psycopg://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg2://" + url[len(prefix):]
+    return url
 
 
 class Settings(BaseSettings):
@@ -89,6 +102,11 @@ class Settings(BaseSettings):
     # --- Notificações ---
     email_backend: str = "console"  # console | memory
     email_from: str = "no-reply@vertil.example"
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _normalize_database_url(cls, v):
+        return normalize_database_url(v) if isinstance(v, str) else v
 
     @property
     def is_production(self) -> bool:
