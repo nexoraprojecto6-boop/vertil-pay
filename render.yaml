@@ -1,7 +1,14 @@
-# Blueprint da Render para o backend VERTIL PAY.
+# Blueprint da Render para o backend VERTIL PAY (AMBIENTE DE TESTE).
 # Na Render: New > Blueprint > escolher este repositório.
-# Plano "free": serve para testar (adormece após 15 min; Postgres expira em 30 dias).
-# Para produção, muda "plan" para um plano pago.
+#
+# IMPORTANTE: a config.py recusa arrancar com ENVIRONMENT=production/staging enquanto
+# existirem fornecedores MOCK, EMAIL_BACKEND=console ou ALLOWED_HOSTS=*. Como só existem
+# fornecedores MOCK, esta hospedagem corre em "development" e serve só para testes,
+# com dinheiro e identidades fictícios.
+#
+# Plano "free": o serviço adormece após 15 min (~1 min a acordar), o Postgres expira
+# em 30 dias, não há backups e o disco é efémero (ficheiros de identidade perdem-se
+# a cada reinício).
 
 databases:
   - name: vertil-db
@@ -18,12 +25,30 @@ services:
     dockerContext: ./backend
     healthCheckPath: /api/v1/health
     envVars:
+      - key: ENVIRONMENT
+        value: development
+      - key: DEBUG
+        value: "false"
+      - key: DOCS_ENABLED
+        value: "false"
       - key: DATABASE_URL
         fromDatabase:
           name: vertil-db
           property: connectionString
-      # Segredos e restantes variáveis: preenche no painel da Render (Environment),
-      # com os nomes de backend/.env.example. NUNCA os escrevas neste ficheiro.
-      # Para cada uma que quiseres pedir no assistente do Blueprint, acrescenta:
-      #   - key: NOME_DA_VARIAVEL
-      #     sync: false
+      # Segredos gerados pela Render (não ficam no Git):
+      - key: SECRET_KEY
+        generateValue: true
+      - key: MOCK_WEBHOOK_SECRET
+        generateValue: true
+      # Chave Fernet: gera-a tu e cola-a quando a Render a pedir (ver instruções).
+      - key: DATA_ENCRYPTION_KEYS
+        sync: false
+      # Fornecedores simulados (os únicos que existem):
+      - key: ALLOW_MOCK_PROVIDERS
+        value: "true"
+      - key: PAYMENT_PROVIDER
+        value: mock
+      - key: IDENTITY_PROVIDER
+        value: mock
+      - key: EMAIL_BACKEND
+        value: console
