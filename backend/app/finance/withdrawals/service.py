@@ -90,7 +90,7 @@ class WithdrawalService:
         add_history(self.db, "withdrawal", w.id, None, WithdrawalStatus.PENDING_REVIEW.value, "created", user.id)
 
         ctx = RiskContext(user=user, operation="WITHDRAWAL", amount=amount, currency=wallet.currency,
-                          now=datetime.now(UTC), destination_fingerprint=fp)
+                          now=datetime.now(UTC), destination_fingerprint=fp, persisted=True)
         assessment = self.antifraud.evaluate(ctx)
         self.antifraud.raise_alert(ctx, assessment, "withdrawal", w.id)
         w.risk_score = assessment.score
