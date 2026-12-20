@@ -10,6 +10,8 @@ from app.api.v1.p2p._deps import get_current_user, get_db, require_perm
 from app.core.config import Settings, get_settings
 from app.core.constants_p2p import DisputeResolution, P2POrderType, PartnerStatus
 from app.core.permissions import Perm
+from app.models.p2p import P2POrder
+from app.models.user import User
 from app.p2p.common import ensure_wallet
 from app.p2p.fx import FxService
 from app.p2p.orders import P2POrderService
@@ -83,6 +85,7 @@ class RateIn(BaseModel):
     active: bool = True
 
 
+@router.post("/admin/fx/rates/{currency}")
 @router.put("/admin/fx/rates/{currency}")
 def admin_set_rate(currency: str, body: RateIn, request: Request, admin=Depends(require_perm(Perm.FX_MANAGE)),
                    db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
@@ -255,7 +258,11 @@ def partner_accept(order_id: uuid.UUID, request: Request, user=Depends(get_curre
 @router.get("/admin/partners")
 def admin_partners(status: PartnerStatus | None = None, admin=Depends(require_perm(Perm.P2P_PARTNERS_REVIEW)),
                    db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
-    return [profile_dict(p) for p in PartnerService(db, settings).list_profiles(status)]
+    out = []
+    for p in PartnerService(db, settings).list_profiles(status):
+        u = db.get(User, p.user_id)
+        out.append({**profile_dict(p), "email": u.email if u else None, "full_name": u.full_name if u else None})
+    return out
 
 
 class ApproveIn(BaseModel):
@@ -286,8 +293,13 @@ def admin_suspend(profile_id: uuid.UUID, body: ReasonIn, admin=Depends(require_p
 @router.get("/admin/disputes")
 def admin_disputes(admin=Depends(require_perm(Perm.P2P_DISPUTES_RESOLVE)), db: Session = Depends(get_db),
                    settings: Settings = Depends(get_settings)):
-    return [{"id": str(d.id), "order_id": str(d.order_id), "reason": d.reason, "status": d.status.value,
-             "created_at": _iso(d.created_at)} for d in P2POrderService(db, settings).list_disputes()]
+    out = []
+    for d in P2POrderService(db, settings).list_disputes():
+        o = db.get(P2POrder, d.order_id)
+        out.append({"id": str(d.id), "order_id": str(d.order_id), "reason": d.reason, "status": d.status.value,
+                    "created_at": _iso(d.created_at),
+                    "order": order_dict(o) if o else None})
+    return out
 
 
 class ResolveIn(BaseModel):
