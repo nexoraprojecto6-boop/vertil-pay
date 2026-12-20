@@ -1,47 +1,52 @@
 import { Link } from "react-router-dom";
-import { TransactionApi, WalletApi } from "../api/endpoints";
+import { P2pApi } from "../api/p2p";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, Badge, Card, Loading, label } from "../components/ui";
 import { useLoad } from "../utils/hooks";
-import { formatDate, formatMoney } from "../utils/money";
+import { fmtLocal, fmtUsdc, getDisplayCurrency, TERMINAL } from "../utils/usdc";
 
 export function Dashboard() {
   const { user } = useAuth();
-  const wallets = useLoad(() => WalletApi.list());
-  const txs = useLoad(() => TransactionApi.list({ page: 1 }));
+  const display = getDisplayCurrency();
+  const wallet = useLoad(() => P2pApi.wallet(display || undefined));
+  const orders = useLoad(() => P2pApi.orders());
+  const active = orders.data?.filter((o) => !TERMINAL.includes(o.status)).length ?? 0;
   return (
     <>
       <h1>Olá, {user?.full_name.split(" ")[0]}</h1>
       {user && user.identity_status !== "VERIFIED" && (
         <Alert kind="warn">
-          A sua identidade ainda não está verificada ({label(user.identity_status)}). Levantamentos e pagamentos exigem
-          verificação. <Link to="/identity">Verificar agora</Link>
+          A sua identidade ainda não está verificada ({label(user.identity_status)}). Depositar, levantar e ser parceiro
+          exigem verificação. <Link to="/identity">Verificar agora</Link>
         </Alert>
       )}
-      {wallets.error && <Alert kind="error">{wallets.error}</Alert>}
-      <div className="grid">
-        {wallets.loading && <Loading />}
-        {wallets.data?.map((w) => (
-          <Card key={w.id} title={`Carteira ${w.currency}`}>
-            <div className="balance">{formatMoney(w.available_balance, w.currency)}</div>
-            <p className="muted">Reservado: {formatMoney(w.reserved_balance, w.currency)}</p>
-            <Badge status={w.status} />
+      {wallet.error && <Alert kind="error">{wallet.error}</Alert>}
+      {wallet.loading ? <Loading /> : wallet.data && (
+        <div className="p2p-grid">
+          <Card title="Saldo disponível">
+            <div className="p2p-big">{fmtUsdc(wallet.data.available)}</div>
+            {wallet.data.display && <p className="muted">≈ {fmtLocal(wallet.data.display.available, wallet.data.display.currency)}</p>}
+            <p className="muted">Retido em operações: {fmtUsdc(wallet.data.reserved)}</p>
           </Card>
-        ))}
-      </div>
+          <Card title="Operações em curso">
+            <div className="p2p-big">{active}</div>
+            <Link to="/activity">Ver atividade</Link>
+          </Card>
+        </div>
+      )}
       <div className="actions">
         <Link className="btn" to="/deposit">Depositar</Link>
         <Link className="btn secondary" to="/withdrawals">Levantar</Link>
-        <Link className="btn secondary" to="/pay">Pagar</Link>
+        <Link className="btn secondary" to="/exchange">Trocar</Link>
       </div>
-      <Card title="Últimos movimentos" actions={<Link to="/transactions">Ver todos</Link>}>
-        {txs.error && <Alert kind="error">{txs.error}</Alert>}
-        {txs.loading ? <Loading /> : txs.data && txs.data.items.length === 0 ? <p className="muted">Ainda sem movimentos.</p> : (
+      <Card title="Últimas operações" actions={<Link to="/activity">Ver todas</Link>}>
+        {orders.error && <Alert kind="error">{orders.error}</Alert>}
+        {orders.loading ? <Loading /> : orders.data && orders.data.length === 0 ? <p className="muted">Ainda sem operações.</p> : (
           <ul className="list">
-            {txs.data?.items.slice(0, 5).map((t) => (
-              <li key={t.id}>
-                <span>{label(t.type)}<small>{formatDate(t.created_at)}</small></span>
-                <span>{formatMoney(t.amount, t.currency)} <Badge status={t.status} /></span>
+            {orders.data?.slice(0, 5).map((o) => (
+              <li key={o.id}>
+                <span>{o.type === "BUY_USDC" ? "Depósito" : "Levantamento"}<small>{o.reference}</small></span>
+                <span>{fmtUsdc(o.usdc_amount)} <Badge status={o.status} /></span>
               </li>
             ))}
           </ul>

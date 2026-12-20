@@ -1,49 +1,36 @@
-import { useState, type FormEvent } from "react";
-import { WalletApi } from "../api/endpoints";
-import { Alert, Badge, Card, Loading, Select } from "../components/ui";
-import { useAction, useLoad } from "../utils/hooks";
-import { formatMoney } from "../utils/money";
-
-const CURRENCIES = ["AOA", "USD"];  // espelha SUPPORTED_CURRENCIES do backend
+import { P2pApi } from "../api/p2p";
+import { Alert, Card, Loading } from "../components/ui";
+import { useLoad } from "../utils/hooks";
+import { fmtNum, fmtUsdc, getDisplayCurrency } from "../utils/usdc";
 
 export function WalletsPage() {
-  const { data, error, loading, reload } = useLoad(() => WalletApi.list());
-  const [currency, setCurrency] = useState("USD");
-  const a = useAction();
-  const free = CURRENCIES.filter((c) => !data?.some((w) => w.currency === c));
-
-  async function create(e: FormEvent) {
-    e.preventDefault();
-    if (await a.run(() => WalletApi.create(currency), "Carteira criada.")) reload();
-  }
+  const display = getDisplayCurrency();
+  const wallet = useLoad(() => P2pApi.wallet(display || undefined));
+  const rates = useLoad(() => P2pApi.rates());
   return (
     <>
-      <h1>Carteiras</h1>
-      {error && <Alert kind="error">{error}</Alert>}
-      {loading ? <Loading /> : (
-        <div className="grid">
-          {data?.map((w) => (
-            <Card key={w.id} title={w.currency}>
-              <div className="balance">{formatMoney(w.available_balance, w.currency)}</div>
-              <p className="muted">Reservado: {formatMoney(w.reserved_balance, w.currency)}</p>
-              <p className="mono" title="Use este ID para receber pagamentos">ID: {w.id}</p>
-              <Badge status={w.status} />
-            </Card>
-          ))}
-        </div>
-      )}
-      {free.length > 0 && (
-        <Card title="Abrir nova carteira">
-          <form onSubmit={create} className="inline">
-            {a.error && <Alert kind="error">{a.error}</Alert>}
-            {a.done && <Alert kind="success">{a.done}</Alert>}
-            <Select label="Moeda" value={currency} onChange={(e) => setCurrency(e.target.value)}>
-              {free.map((c) => <option key={c}>{c}</option>)}
-            </Select>
-            <button disabled={a.busy}>Criar carteira</button>
-          </form>
+      <h1>Carteira</h1>
+      <p className="muted">A VERTIL PAY opera numa única moeda interna: o USDC. As outras moedas servem só para depositar, levantar e consultar valores ao câmbio da app.</p>
+      {wallet.error && <Alert kind="error">{wallet.error}</Alert>}
+      {wallet.loading ? <Loading /> : wallet.data && (
+        <Card title="USDC">
+          <div className="p2p-big">{fmtUsdc(wallet.data.available)}</div>
+          <p className="muted">Retido em operações: {fmtUsdc(wallet.data.reserved)}</p>
+          <p className="mono">ID da carteira: {wallet.data.wallet_id}</p>
         </Card>
       )}
+      <Card title="Câmbio da app (por 1 USDC)">
+        {rates.loading ? <Loading /> : rates.data && rates.data.rates.length === 0 ? <p className="muted">Ainda sem taxas definidas.</p> : (
+          <table className="p2p-table">
+            <thead><tr><th>Moeda</th><th>Taxa</th><th>Margem</th></tr></thead>
+            <tbody>
+              {rates.data?.rates.map((r) => (
+                <tr key={r.currency}><td>{r.currency}</td><td>{fmtNum(r.per_usdc, 4)}</td><td>{fmtNum(r.spread_bps / 100)}%</td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
     </>
   );
 }

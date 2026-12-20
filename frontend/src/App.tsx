@@ -1,9 +1,14 @@
 import { Route, Routes } from "react-router-dom";
+import "./p2p.css";
 import { ProtectedLayout, PublicLayout } from "./components/Layout";
+import { ActivityPage } from "./pages/Activity";
 import { Dashboard } from "./pages/Dashboard";
 import { DepositPage } from "./pages/Deposit";
+import { ExchangePage } from "./pages/Exchange";
 import { IdentityPage } from "./pages/Identity";
+import { PartnerPage } from "./pages/Partner";
 import { PayPage } from "./pages/Pay";
+import { ProfilePage } from "./pages/Profile";
 import { ForgotPage, LoginPage, RegisterPage, ResetPage, VerifyEmailPage } from "./pages/PublicPages";
 import { SecurityPage } from "./pages/Security";
 import { TransactionsPage } from "./pages/Transactions";
@@ -25,6 +30,10 @@ export default function App() {
         <Route path="/wallets" element={<WalletsPage />} />
         <Route path="/deposit" element={<DepositPage />} />
         <Route path="/withdrawals" element={<WithdrawalsPage />} />
+        <Route path="/exchange" element={<ExchangePage />} />
+        <Route path="/activity" element={<ActivityPage />} />
+        <Route path="/partner" element={<PartnerPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
         <Route path="/pay" element={<PayPage />} />
         <Route path="/transactions" element={<TransactionsPage />} />
         <Route path="/identity" element={<IdentityPage />} />

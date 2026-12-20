@@ -3,8 +3,8 @@ import { useAuth } from "../auth/AuthContext";
 import { Loading } from "./ui";
 
 const NAV = [
-  ["/", "Painel"], ["/wallets", "Carteiras"], ["/deposit", "Depositar"], ["/withdrawals", "Levantar"],
-  ["/pay", "Pagar"], ["/transactions", "Movimentos"], ["/identity", "Identidade"], ["/security", "Conta e segurança"],
+  ["/", "Início"], ["/deposit", "Depositar"], ["/withdrawals", "Levantar"], ["/exchange", "Trocar"],
+  ["/activity", "Atividade"], ["/wallets", "Carteira"], ["/partner", "Parceiro P2P"], ["/profile", "Perfil"],
 ] as const;
 
 export function ProtectedLayout() {
