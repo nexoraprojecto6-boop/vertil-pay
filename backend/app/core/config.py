@@ -95,6 +95,15 @@ class Settings(BaseSettings):
     p2p_fee_bps: int = 100                     # taxa da operação (100 = 1%), cobrada sobre o USDC
     p2p_partner_share_pct: int = 50            # % da taxa que vai para o parceiro (comissão)
 
+    # --- Registo / onboarding ---
+    google_client_id: str | None = None          # ID de cliente OAuth do Google (público; só em variável de ambiente)
+    blocked_countries: list[str] = ["CU", "IR", "KP", "SY"]  # países sem acesso (alargue por variável de ambiente)
+    terms_version: str = "2026-01"
+    phone_verification_mode: str = "demo"        # demo | off  (fornecedor SMS/WhatsApp real: a integrar)
+    phone_demo_code: str = "123456"              # código aceite no modo demo (nunca em produção)
+    p2p_require_phone: bool = True               # exige telefone verificado antes do primeiro depósito
+    p2p_min_age: int = 18
+
     # --- Fornecedores de pagamento ---
     payment_provider: str = "mock"
     allow_mock_providers: bool = True
@@ -145,6 +154,8 @@ class Settings(BaseSettings):
                 problems.append("EMAIL_BACKEND=console não é permitido")
             if self.email_backend == "resend" and not self.email_api_key:
                 problems.append("EMAIL_API_KEY em falta para EMAIL_BACKEND=resend")
+            if self.p2p_require_phone and self.phone_verification_mode == "demo":
+                problems.append("PHONE_VERIFICATION_MODE=demo não é permitido")
             if problems:
                 raise ValueError("Configuração inválida para " + self.environment + ": " + "; ".join(problems))
         return self

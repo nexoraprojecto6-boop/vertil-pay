@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { errorText } from "../api/client";
 import { P2pApi } from "../api/p2p";
+import { useAuth } from "../auth/AuthContext";
 import { Alert, Card, Loading, Select } from "../components/ui";
 import { useLoad } from "../utils/hooks";
-import { fmtNum } from "../utils/usdc";
+import { displayCurrencyOf, fmtNum } from "../utils/usdc";
 
 export function ExchangePage() {
+  const { user } = useAuth();
   const rates = useLoad(() => P2pApi.rates());
   const [amount, setAmount] = useState("");
   const [from, setFrom] = useState("USDC");
@@ -14,7 +16,8 @@ export function ExchangePage() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const codes = ["USDC", ...(rates.data?.rates.map((r) => r.currency) ?? [])];
-  const target = to || codes.find((c) => c !== from) || "USDC";
+  const mine = displayCurrencyOf(user);
+  const target = to || (codes.includes(mine) && mine !== from ? mine : codes.find((c) => c !== from) || "USDC");
 
   async function convert(e: FormEvent) {
     e.preventDefault();

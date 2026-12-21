@@ -1,4 +1,6 @@
 /** Formatação do USDC e das moedas locais. Não usa Intl "currency" porque "USDC" não é um código ISO válido. */
+import type { User } from "../api/types";
+
 export function fmtNum(v: string | number, digits = 2): string {
   const n = Number(v);
   if (!Number.isFinite(n)) return String(v);
@@ -7,13 +9,12 @@ export function fmtNum(v: string | number, digits = 2): string {
 export const fmtUsdc = (v: string | number): string => `${fmtNum(v)} USDC`;
 export const fmtLocal = (v: string | number, code: string): string => `${fmtNum(v)} ${code}`;
 
-const KEY = "vertil.display";
-export function getDisplayCurrency(): string {
-  try { return localStorage.getItem(KEY) ?? ""; } catch { return ""; }
-}
-export function setDisplayCurrency(code: string): void {
-  try { if (code) localStorage.setItem(KEY, code); else localStorage.removeItem(KEY); } catch { /* ignorar */ }
-}
+const SYMBOLS: Record<string, string> = { AOA: "Kz", MZN: "MT", BRL: "R$", EUR: "€", CVE: "$", USD: "US$", ZAR: "R" };
+export const currencySymbol = (code: string): string => SYMBOLS[code] ?? code;
+
+/** Moeda em que o utilizador vê os valores: a escolhida no perfil ou a do país de residência. */
+export const displayCurrencyOf = (u: User | null): string => u?.display_currency || u?.local_currency || "";
+
 export function newKey(): string { return crypto.randomUUID(); }
 
 const STATUS: Record<string, string> = {

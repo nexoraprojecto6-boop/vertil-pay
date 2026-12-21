@@ -40,7 +40,9 @@ export const Admin = {
 
 // ---- P2P / câmbio (USDC) ----
 export interface P2PRate { currency: string; per_usdc: string; spread_bps: number }
-export interface P2PMethod { id: string; code: string; name: string; country: string; currency: string }
+export interface P2PMethod {
+  id: string; code: string; name: string; country: string; currency: string; category: string; network: string | null;
+}
 export interface P2PPartner {
   id: string; user_id: string; email: string | null; full_name: string | null; status: string; online: boolean;
   per_order_max_usdc: string; daily_limit_usdc: string; reason: string | null; last_seen_at: string | null;
@@ -58,8 +60,9 @@ export const P2P = {
   setRate: (currency: string, rate: string, spread_bps: number) =>
     api<P2PRate>(`/p2p/admin/fx/rates/${currency.toUpperCase()}`, { method: "POST", body: { rate, spread_bps, active: true } }),
   methods: () => api<P2PMethod[]>("/p2p/payment-methods"),
-  createMethod: (b: { code: string; name: string; country: string; currency: string }) =>
+  createMethod: (b: { code: string; name: string; country: string; currency: string; category: string; network?: string }) =>
     api<{ id: string }>("/p2p/admin/payment-methods", { method: "POST", body: b }),
+  seedCatalog: () => api<{ created: number; skipped: number }>("/p2p/admin/catalog/seed", { method: "POST" }),
   partners: (status?: string) => api<P2PPartner[]>("/p2p/admin/partners", { query: { status } }),
   approve: (id: string, per_order_max_usdc?: string, daily_limit_usdc?: string) =>
     api<P2PPartner>(`/p2p/admin/partners/${id}/approve`, { method: "POST", body: { per_order_max_usdc: per_order_max_usdc || null, daily_limit_usdc: daily_limit_usdc || null } }),

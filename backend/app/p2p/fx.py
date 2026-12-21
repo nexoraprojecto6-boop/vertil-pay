@@ -32,6 +32,8 @@ class FxService:
     def quote(self, currency: str, usdc_amount: Decimal, side: str) -> tuple[Decimal, Decimal]:
         """side=BUY: o utilizador compra USDC (paga mais moeda local); SELL: vende (recebe menos).
         Devolve (taxa efetiva, montante em moeda local)."""
+        if currency.upper() == self.base:
+            return Decimal(1), q(usdc_amount)
         r = self._rate(currency)
         spread = Decimal(r.spread_bps) / Decimal(10000)
         rate = Decimal(str(r.rate))

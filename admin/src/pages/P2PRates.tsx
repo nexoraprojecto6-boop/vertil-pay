@@ -12,7 +12,7 @@ export function P2PRatesPage() {
   const [cur, setCur] = useState("");
   const [rate, setRate] = useState("");
   const [spread, setSpread] = useState("100");
-  const [m, setM] = useState({ code: "", name: "", country: "", currency: "" });
+  const [m, setM] = useState({ code: "", name: "", country: "", currency: "", category: "BANK", network: "" });
 
   const load = useCallback(async () => {
     try {
@@ -26,9 +26,13 @@ export function P2PRatesPage() {
     e.preventDefault(); setErr(null); setOk(null);
     try { await P2P.setRate(cur, rate, Number(spread)); setOk(`Taxa de ${cur.toUpperCase()} guardada.`); setCur(""); setRate(""); await load(); } catch (ex) { setErr(errText(ex)); }
   }
+  async function seed() {
+    setErr(null); setOk(null);
+    try { const r = await P2P.seedCatalog(); setOk(`Catálogo inicial: ${r.created} criados, ${r.skipped} já existiam.`); await load(); } catch (ex) { setErr(errText(ex)); }
+  }
   async function saveMethod(e: FormEvent) {
     e.preventDefault(); setErr(null); setOk(null);
-    try { await P2P.createMethod(m); setOk(`Método ${m.name} criado.`); setM({ code: "", name: "", country: "", currency: "" }); await load(); } catch (ex) { setErr(errText(ex)); }
+    try { await P2P.createMethod({ ...m, network: m.network || undefined }); setOk(`Método ${m.name} criado.`); setM({ code: "", name: "", country: "", currency: "", category: "BANK", network: "" }); await load(); } catch (ex) { setErr(errText(ex)); }
   }
   return (
     <>
@@ -52,11 +56,13 @@ export function P2PRatesPage() {
       </form>
 
       <h2>Métodos de pagamento</h2>
+      <p className="muted">Use “Carregar catálogo inicial” para criar bancos, carteiras móveis, exchanges e cripto de Angola, Moçambique, Brasil, Portugal e Cabo Verde. Depois defina o câmbio de cada moeda (AOA, MZN, BRL, EUR, CVE, USDT).</p>
+      <button className="ghost" onClick={() => void seed()}>Carregar catálogo inicial</button>
       <table>
-        <thead><tr><th>Código</th><th>Nome</th><th>País</th><th>Moeda</th></tr></thead>
+        <thead><tr><th>Código</th><th>Nome</th><th>País</th><th>Moeda</th><th>Categoria</th></tr></thead>
         <tbody>
-          {methods.map((x) => <tr key={x.id}><td>{x.code}</td><td>{x.name}</td><td>{x.country}</td><td>{x.currency}</td></tr>)}
-          {methods.length === 0 && <tr><td colSpan={4}>Ainda sem métodos.</td></tr>}
+          {methods.map((x) => <tr key={x.id}><td>{x.code}</td><td>{x.name}</td><td>{x.country}</td><td>{x.currency}</td><td>{x.category}{x.network ? ` · ${x.network}` : ""}</td></tr>)}
+          {methods.length === 0 && <tr><td colSpan={5}>Ainda sem métodos.</td></tr>}
         </tbody>
       </table>
       <form onSubmit={saveMethod} className="inline">
@@ -64,6 +70,13 @@ export function P2PRatesPage() {
         <label>Nome<input value={m.name} onChange={(e) => setM({ ...m, name: e.target.value })} required /></label>
         <label>País (AO)<input value={m.country} onChange={(e) => setM({ ...m, country: e.target.value })} maxLength={2} required /></label>
         <label>Moeda (AOA)<input value={m.currency} onChange={(e) => setM({ ...m, currency: e.target.value })} maxLength={8} required /></label>
+        <label>Categoria
+          <select value={m.category} onChange={(e) => setM({ ...m, category: e.target.value })}>
+            <option value="BANK">Banco</option><option value="MOBILE_WALLET">Carteira móvel</option>
+            <option value="EWALLET">Carteira digital</option><option value="CRYPTO">Cripto</option>
+          </select>
+        </label>
+        <label>Rede (só cripto)<input value={m.network} onChange={(e) => setM({ ...m, network: e.target.value })} maxLength={32} /></label>
         <button>Criar método</button>
       </form>
     </>

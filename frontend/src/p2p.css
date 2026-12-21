@@ -12,3 +12,16 @@
 .p2p-table th,.p2p-table td{text-align:left;padding:.4rem .5rem;border-bottom:1px solid rgba(128,128,128,.25)}
 .p2p-row{display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end}
 .p2p-row .p2p-field{flex:1;min-width:140px}
+
+.p2p-chip{margin:.25rem 0 1rem;padding:.35rem .6rem;border-radius:999px;border:1px solid rgba(128,128,128,.35);font-size:.8rem;display:inline-flex;gap:.35rem;align-items:baseline}
+.p2p-chip small{opacity:.65}
+.p2p-google{display:flex;justify-content:center;margin:.5rem 0 1rem;min-height:44px}
+.p2p-check{display:flex;gap:.5rem;align-items:flex-start;margin:.75rem 0}
+.p2p-tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.75rem}
+.p2p-tabs button{padding:.4rem .8rem}
+.p2p-option{display:flex;justify-content:space-between;align-items:center;gap:.75rem;width:100%;text-align:left;padding:.65rem .8rem;margin:.3rem 0;border:1px solid rgba(128,128,128,.35);border-radius:10px;background:transparent;color:inherit;cursor:pointer}
+.p2p-option.selected{border-color:currentColor;background:rgba(128,128,128,.14)}
+.p2p-option small{opacity:.7;display:block}
+.p2p-section{margin:.75rem 0 .25rem;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;opacity:.7}
+.p2p-steps{display:flex;gap:.4rem;margin-bottom:.75rem;font-size:.85rem;opacity:.8;flex-wrap:wrap}
+.p2p-steps .on{font-weight:700;opacity:1}

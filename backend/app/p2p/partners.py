@@ -26,16 +26,40 @@ class PartnerService:
         self.db, self.settings = db, settings
 
     # ---- catálogo de métodos (admin) ----
-    def create_method(self, admin: User, code: str, name: str, country: str, currency: str) -> PaymentMethod:
+    CATEGORIES = ("BANK", "MOBILE_WALLET", "EWALLET", "CRYPTO")
+
+    def create_method(self, admin: User, code: str, name: str, country: str, currency: str,
+                      category: str = "BANK", network: str | None = None) -> PaymentMethod:
         if self.db.scalar(select(PaymentMethod).where(PaymentMethod.code == code)):
             raise ConflictError("Método já existe.", code="METHOD_EXISTS")
-        m = PaymentMethod(code=code, name=name, country=country.upper(), currency=currency.upper())
+        if category not in self.CATEGORIES:
+            raise UnprocessableError("Categoria inválida.", code="INVALID_CATEGORY")
+        m = PaymentMethod(code=code, name=name, country=country.upper(), currency=currency.upper(),
+                          category=category, network=network)
         self.db.add(m)
         self.db.flush()
         record(self.db, action="p2p.method_created", actor_id=admin.id, entity_type="payment_method", entity_id=m.id,
                details={"code": code})
         self.db.commit()
         return m
+
+    def import_methods(self, admin: User, items: list[dict]) -> dict:
+        """Importação em lote (idempotente por código): ignora os que já existem."""
+        created = skipped = 0
+        for it in items:
+            code = str(it["code"])
+            if self.db.scalar(select(PaymentMethod).where(PaymentMethod.code == code)):
+                skipped += 1
+                continue
+            if it.get("category", "BANK") not in self.CATEGORIES:
+                raise UnprocessableError(f"Categoria inválida em {code}.", code="INVALID_CATEGORY")
+            self.db.add(PaymentMethod(code=code, name=it["name"], country=str(it["country"]).upper(),
+                                      currency=str(it["currency"]).upper(), category=it.get("category", "BANK"),
+                                      network=it.get("network")))
+            created += 1
+        record(self.db, action="p2p.methods_imported", actor_id=admin.id, details={"created": created})
+        self.db.commit()
+        return {"created": created, "skipped": skipped}
 
     def list_methods(self, country: str | None = None) -> list[PaymentMethod]:
         stmt = select(PaymentMethod).where(PaymentMethod.active.is_(True)).order_by(PaymentMethod.country,

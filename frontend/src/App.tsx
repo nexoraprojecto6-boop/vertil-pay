@@ -1,16 +1,18 @@
 import { Route, Routes } from "react-router-dom";
 import "./p2p.css";
-import { ProtectedLayout, PublicLayout } from "./components/Layout";
+import { AuthOnly, ProtectedLayout, PublicLayout } from "./components/Layout";
 import { ActivityPage } from "./pages/Activity";
 import { Dashboard } from "./pages/Dashboard";
 import { DepositPage } from "./pages/Deposit";
 import { ExchangePage } from "./pages/Exchange";
 import { IdentityPage } from "./pages/Identity";
+import { OnboardingPage } from "./pages/Onboarding";
 import { PartnerPage } from "./pages/Partner";
 import { PayPage } from "./pages/Pay";
 import { ProfilePage } from "./pages/Profile";
 import { ForgotPage, LoginPage, RegisterPage, ResetPage, VerifyEmailPage } from "./pages/PublicPages";
 import { SecurityPage } from "./pages/Security";
+import { TermsPage } from "./pages/Terms";
 import { TransactionsPage } from "./pages/Transactions";
 import { WalletsPage } from "./pages/Wallets";
 import { WithdrawalsPage } from "./pages/Withdrawals";
@@ -24,6 +26,10 @@ export default function App() {
         <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/forgot" element={<ForgotPage />} />
         <Route path="/reset" element={<ResetPage />} />
+      </Route>
+      <Route path="/terms" element={<main className="center"><div className="auth-box"><TermsPage /></div></main>} />
+      <Route element={<AuthOnly />}>
+        <Route path="/onboarding" element={<OnboardingPage />} />
       </Route>
       <Route element={<ProtectedLayout />}>
         <Route index element={<Dashboard />} />

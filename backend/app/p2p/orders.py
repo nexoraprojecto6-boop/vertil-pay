@@ -25,6 +25,7 @@ from app.models.finance import LedgerAccount
 from app.models.p2p import (P2PDispute, P2POrder, P2POrderOffer, PartnerMethod, PartnerProfile, PaymentMethod)
 from app.models.system import Notification
 from app.models.user import User
+from app.onboarding.phone import phone_ok
 from app.p2p.common import available_usdc, ensure_wallet, profile_of, wallet_of
 from app.p2p.fx import FxService
 
@@ -145,7 +146,7 @@ class P2POrderService:
     # ------------------------------------------------------------------ criação
     def create_order(self, user: User, *, order_type: P2POrderType, usdc_amount: Decimal, currency: str,
                      method_id: uuid.UUID, idempotency_key: str, receive_details: dict | None = None,
-                     ip: str | None = None) -> P2POrder:
+                     payer_details: dict | None = None, ip: str | None = None) -> P2POrder:
         s, currency = self.settings, currency.upper()
         if s.p2p_require_identity and user.identity_status != IdentityStatus.VERIFIED:
             raise UnprocessableError("Verifique a identidade para usar o P2P.", code="IDENTITY_REQUIRED")
@@ -153,6 +154,11 @@ class P2POrderService:
                                                          P2POrder.idempotency_key == idempotency_key))
         if existing:
             return existing
+        if user.onboarding_completed_at is None:
+            raise UnprocessableError("Complete o registo antes de operar.", code="ONBOARDING_REQUIRED")
+        if s.p2p_require_phone and not phone_ok(user, s):
+            raise UnprocessableError("Verifique o telefone antes do primeiro depósito.",
+                                     code="PHONE_VERIFICATION_REQUIRED")
         usdc_amount = q(usdc_amount)
         if not (s.p2p_min_order_usdc <= usdc_amount <= s.p2p_max_order_usdc):
             raise UnprocessableError(f"Valor fora dos limites ({s.p2p_min_order_usdc} a {s.p2p_max_order_usdc} USDC).",
@@ -174,6 +180,7 @@ class P2POrderService:
                          usdc_amount=usdc_amount, currency=currency, local_amount=local, rate=rate, fee_usdc=fee,
                          partner_commission_usdc=pc,
                          payment_details=receive_details if order_type == P2POrderType.SELL_USDC else None,
+                         payer_details=payer_details if order_type == P2POrderType.BUY_USDC else None,
                          expires_at=_now() + timedelta(minutes=s.p2p_offer_ttl_minutes))
         try:
             self.db.add(order)

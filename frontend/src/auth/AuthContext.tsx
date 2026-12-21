@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AuthApi, UserApi } from "../api/endpoints";
+import { OnboardingApi } from "../api/onboarding";
 import { refreshSession, setSessionExpiredHandler, tokens } from "../api/client";
 import type { User } from "../api/types";
 
@@ -7,8 +8,10 @@ interface AuthState {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string, mfaCode?: string) => Promise<void>;
+  loginWithGoogle: (credential: string) => Promise<void>;
   logout: () => Promise<void>;
   reloadUser: () => Promise<void>;
+  setUser: (u: User) => void;
 }
 
 const Ctx = createContext<AuthState | null>(null);
@@ -31,6 +34,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await UserApi.me());
   }, []);
 
+  const loginWithGoogle = useCallback(async (credential: string) => {
+    tokens.set(await OnboardingApi.google(credential));
+    setUser(await UserApi.me());
+  }, []);
+
   const logout = useCallback(async () => {
     try { await AuthApi.logout(); } catch { /* sessão pode já ter expirado */ }
     tokens.clear();
@@ -39,7 +47,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const reloadUser = useCallback(async () => { setUser(await UserApi.me()); }, []);
 
-  const value = useMemo(() => ({ user, loading, login, logout, reloadUser }), [user, loading, login, logout, reloadUser]);
+  const value = useMemo(() => ({ user, loading, login, loginWithGoogle, logout, reloadUser, setUser }),
+    [user, loading, login, loginWithGoogle, logout, reloadUser]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

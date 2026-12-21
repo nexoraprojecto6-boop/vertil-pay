@@ -40,6 +40,9 @@ class PaymentMethod(Base, UUIDPk, Timestamps):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     country: Mapped[str] = mapped_column(String(2), nullable=False)
     currency: Mapped[str] = mapped_column(CCY, nullable=False)
+    category: Mapped[str] = mapped_column(String(16), default="BANK", server_default="BANK", nullable=False)
+    # BANK | MOBILE_WALLET | EWALLET (Binance, Bybit, RedotPay, PIX...) | CRYPTO
+    network: Mapped[str | None] = mapped_column(String(32))  # só CRYPTO (TRC-20, Polygon...); país "ZZ" = global
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 
@@ -89,6 +92,7 @@ class P2POrder(Base, UUIDPk, Timestamps):
     fee_usdc: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
     partner_commission_usdc: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
     payment_details: Mapped[dict | None] = mapped_column(JSON)  # BUY: dados do parceiro; SELL: dados do utilizador
+    payer_details: Mapped[dict | None] = mapped_column(JSON)    # BUY: de onde o utilizador vai pagar (para o parceiro reconhecer)
     proof_reference: Mapped[str | None] = mapped_column(String(255))
     cancel_reason: Mapped[str | None] = mapped_column(String(255))
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)

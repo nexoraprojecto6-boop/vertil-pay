@@ -1,11 +1,13 @@
 import { P2pApi } from "../api/p2p";
+import { useAuth } from "../auth/AuthContext";
 import { Alert, Card, Loading } from "../components/ui";
 import { useLoad } from "../utils/hooks";
-import { fmtNum, fmtUsdc, getDisplayCurrency } from "../utils/usdc";
+import { displayCurrencyOf, fmtNum, fmtUsdc } from "../utils/usdc";
 
 export function WalletsPage() {
-  const display = getDisplayCurrency();
-  const wallet = useLoad(() => P2pApi.wallet(display || undefined));
+  const { user } = useAuth();
+  const display = displayCurrencyOf(user);
+  const wallet = useLoad(() => P2pApi.wallet(display && display !== "USDC" ? display : undefined));
   const rates = useLoad(() => P2pApi.rates());
   return (
     <>
@@ -15,6 +17,7 @@ export function WalletsPage() {
       {wallet.loading ? <Loading /> : wallet.data && (
         <Card title="USDC">
           <div className="p2p-big">{fmtUsdc(wallet.data.available)}</div>
+          {wallet.data.display && <p className="muted">≈ {fmtNum(wallet.data.display.available)} {wallet.data.display.currency}</p>}
           <p className="muted">Retido em operações: {fmtUsdc(wallet.data.reserved)}</p>
           <p className="mono">ID da carteira: {wallet.data.wallet_id}</p>
         </Card>

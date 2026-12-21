@@ -51,6 +51,8 @@ export function OrderView({ order, role, onChange }: { order: Order; role: Role;
   const receiver: Role = buy ? "partner" : "user";
   const details = order.payment_details ? Object.entries(order.payment_details) : [];
   const showDetails = details.length > 0 && order.partner_assigned && !TERMINAL.includes(order.status);
+  const payerInfo = order.payer_details ? Object.entries(order.payer_details) : [];
+  const showPayer = payerInfo.length > 0 && role === "partner" && buy && !TERMINAL.includes(order.status);
   const canMarkPaid = order.status === "ASSIGNED" && role === payer;
   const canConfirm = order.status === "PAID" && role === receiver;
   const canCancel = role === "user" && (order.status === "OPEN" || order.status === "ASSIGNED");
@@ -81,6 +83,14 @@ export function OrderView({ order, role, onChange }: { order: Order; role: Role;
           <strong>{role === payer ? "Dados para pagar" : "Dados de quem recebe"}</strong>
           <ul className="p2p-kv">
             {details.map(([k, v]) => <li key={k}><span>{k}</span><span>{String(v)}</span></li>)}
+          </ul>
+        </>
+      )}
+      {showPayer && (
+        <>
+          <strong>Dados de quem vai pagar (para reconhecer o pagamento)</strong>
+          <ul className="p2p-kv">
+            {payerInfo.map(([k, v]) => <li key={k}><span>{k}</span><span>{String(v)}</span></li>)}
           </ul>
         </>
       )}

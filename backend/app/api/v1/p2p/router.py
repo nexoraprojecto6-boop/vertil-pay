@@ -38,6 +38,7 @@ def order_dict(o, show_details: bool = False) -> dict:
          "created_at": _iso(o.created_at), "completed_at": _iso(o.completed_at)}
     if show_details:
         d["payment_details"] = o.payment_details
+        d["payer_details"] = o.payer_details
     return d
 
 
@@ -97,7 +98,8 @@ def admin_set_rate(currency: str, body: RateIn, request: Request, admin=Depends(
 @router.get("/payment-methods")
 def payment_methods(country: str | None = None, user=Depends(get_current_user), db: Session = Depends(get_db),
                     settings: Settings = Depends(get_settings)):
-    return [{"id": str(m.id), "code": m.code, "name": m.name, "country": m.country, "currency": m.currency}
+    return [{"id": str(m.id), "code": m.code, "name": m.name, "country": m.country, "currency": m.currency,
+             "category": m.category, "network": m.network}
             for m in PartnerService(db, settings).list_methods(country)]
 
 
@@ -106,13 +108,35 @@ class MethodIn(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     country: str = Field(min_length=2, max_length=2)
     currency: str = Field(min_length=3, max_length=8)
+    category: str = Field(default="BANK", pattern=r"^(BANK|MOBILE_WALLET|EWALLET|CRYPTO)$")
+    network: str | None = Field(default=None, max_length=32)
 
 
 @router.post("/admin/payment-methods", status_code=201)
 def admin_create_method(body: MethodIn, admin=Depends(require_perm(Perm.FX_MANAGE)), db: Session = Depends(get_db),
                         settings: Settings = Depends(get_settings)):
-    m = PartnerService(db, settings).create_method(admin, body.code, body.name, body.country, body.currency)
+    m = PartnerService(db, settings).create_method(admin, body.code, body.name, body.country, body.currency,
+                                                   body.category, body.network)
     return {"id": str(m.id), "code": m.code}
+
+
+class BulkMethodsIn(BaseModel):
+    items: list[MethodIn] = Field(min_length=1, max_length=2000)
+
+
+@router.post("/admin/payment-methods/bulk")
+def admin_bulk_methods(body: BulkMethodsIn, admin=Depends(require_perm(Perm.FX_MANAGE)),
+                       db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    """Importa um catálogo (ex.: de um CSV convertido). Idempotente por código."""
+    return PartnerService(db, settings).import_methods(admin, [i.model_dump() for i in body.items])
+
+
+@router.post("/admin/catalog/seed")
+def admin_seed_catalog(admin=Depends(require_perm(Perm.FX_MANAGE)), db: Session = Depends(get_db),
+                       settings: Settings = Depends(get_settings)):
+    """Carrega o catálogo inicial (bancos e carteiras de AO, MZ, BR, PT, CV; exchanges; cripto). Idempotente."""
+    from app.p2p.catalog import as_dicts
+    return PartnerService(db, settings).import_methods(admin, as_dicts())
 
 
 # ---------------------------------------------------------------- ordens do utilizador
@@ -122,6 +146,7 @@ class OrderIn(BaseModel):
     currency: str = Field(min_length=3, max_length=8)
     method_id: uuid.UUID
     receive_details: dict | None = None  # obrigatório em SELL_USDC (onde quer receber)
+    payer_details: dict | None = None    # BUY_USDC: de onde vai pagar (ajuda o parceiro a reconhecer o pagamento)
 
 
 @router.post("/orders", status_code=201)
@@ -132,7 +157,8 @@ def create_order(body: OrderIn, request: Request, idempotency_key: str = Header(
     svc.expire_orders()
     o = svc.create_order(user, order_type=body.type, usdc_amount=body.usdc_amount, currency=body.currency,
                          method_id=body.method_id, idempotency_key=idempotency_key,
-                         receive_details=body.receive_details, ip=_ip(request))
+                         receive_details=body.receive_details, payer_details=body.payer_details,
+                         ip=_ip(request))
     return {**order_dict(o, True), "partners_notified": svc.offer_count(o.id)}
 
 

@@ -8,13 +8,17 @@ export interface P2PWallet {
   display?: { currency: string; available: string; reserved: string };
 }
 export interface FxRate { currency: string; per_usdc: string; spread_bps: number }
-export interface Method { id: string; code: string; name: string; country: string; currency: string }
+export type Category = "BANK" | "MOBILE_WALLET" | "EWALLET" | "CRYPTO";
+export interface Method {
+  id: string; code: string; name: string; country: string; currency: string; category: Category; network: string | null;
+}
 export interface Order {
   id: string; reference: string; type: OrderType; status: string; usdc_amount: string; currency: string;
   local_amount: string; rate: string; fee_usdc: string; method_id: string; partner_assigned: boolean;
   proof_reference: string | null; cancel_reason: string | null; expires_at: string | null;
   pay_deadline_at: string | null; created_at: string | null; completed_at: string | null;
-  payment_details?: Record<string, unknown> | null; partners_notified?: number; role?: Role;
+  payment_details?: Record<string, unknown> | null; payer_details?: Record<string, unknown> | null;
+  partners_notified?: number; role?: Role;
 }
 export interface PartnerProfile {
   id: string; user_id: string; status: string; online: boolean; per_order_max_usdc: string;
@@ -33,7 +37,7 @@ export const P2pApi = {
   methods: (country?: string) => api<Method[]>("/p2p/payment-methods", { query: { country } }),
 
   createOrder: (b: { type: OrderType; usdc_amount: string; currency: string; method_id: string;
-    receive_details?: Record<string, string> }, key: string) =>
+    receive_details?: Record<string, string>; payer_details?: Record<string, string> }, key: string) =>
     api<Order>("/p2p/orders", { method: "POST", body: b, idempotencyKey: key }),
   orders: () => api<Order[]>("/p2p/orders"),
   order: (id: string) => api<Order>(`/p2p/orders/${id}`),

@@ -5,6 +5,7 @@ export interface User {
   id: string; email: string; full_name: string; phone: string | null; country: string; status: string;
   identity_status: IdentityStatus; email_verified: boolean; mfa_enabled: boolean; role: string;
   created_at: string; last_activity_at: string | null;
+  onboarding_completed: boolean; phone_verified: boolean; local_currency: string; display_currency: string | null;
 }
 export interface TokenPair { access_token: string; refresh_token: string; token_type: string; expires_in: number }
 export interface Wallet {

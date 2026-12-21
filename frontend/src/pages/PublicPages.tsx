@@ -2,12 +2,14 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { AuthApi } from "../api/endpoints";
+import { OnboardingApi } from "../api/onboarding";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, Input } from "../components/ui";
+import { GoogleButton } from "../components/GoogleButton";
 import { useAction } from "../utils/hooks";
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
   const [email, setEmail] = useState("");
@@ -15,6 +17,7 @@ export function LoginPage() {
   const [mfa, setMfa] = useState("");
   const [needMfa, setNeedMfa] = useState(false);
   const a = useAction();
+  const goHome = () => nav((loc.state as { from?: string } | null)?.from ?? "/", { replace: true });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -27,7 +30,7 @@ export function LoginPage() {
           if (err instanceof ApiError && err.code === "MFA_REQUIRED") { setNeedMfa(true); return; }
           throw err;
         }
-        nav((loc.state as { from?: string } | null)?.from ?? "/", { replace: true });
+        goHome();
       });
     } finally { setPassword(""); }
   }
@@ -37,6 +40,7 @@ export function LoginPage() {
       <h1>Entrar</h1>
       {a.error && <Alert kind="error">{a.error}</Alert>}
       {needMfa && <Alert kind="info">Introduza o código de 6 dígitos da sua aplicação de autenticação.</Alert>}
+      <GoogleButton onCredential={(c) => { a.reset(); void a.run(async () => { await loginWithGoogle(c); goHome(); }); }} />
       <Input label="Email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
       <Input label="Palavra-passe" type="password" autoComplete="current-password" value={password}
         onChange={(e) => setPassword(e.target.value)} required />
@@ -51,7 +55,9 @@ export function LoginPage() {
 }
 
 export function RegisterPage() {
-  const [f, setF] = useState({ full_name: "", email: "", phone: "", password: "", confirm: "" });
+  const { loginWithGoogle } = useAuth();
+  const nav = useNavigate();
+  const [f, setF] = useState({ email: "", password: "", confirm: "" });
   const [sent, setSent] = useState(false);
   const [mismatch, setMismatch] = useState(false);
   const a = useAction();
@@ -61,9 +67,7 @@ export function RegisterPage() {
     e.preventDefault();
     if (f.password !== f.confirm) { setMismatch(true); return; }
     setMismatch(false);
-    const ok = await a.run(() => AuthApi.register({
-      email: f.email, password: f.password, full_name: f.full_name, country: "AO", ...(f.phone ? { phone: f.phone } : {}),
-    }));
+    const ok = await a.run(() => OnboardingApi.register({ email: f.email, password: f.password }));
     if (ok) setSent(true);
   }
 
@@ -81,15 +85,14 @@ export function RegisterPage() {
       <h1>Criar conta</h1>
       {a.error && <Alert kind="error">{a.error}</Alert>}
       {mismatch && <Alert kind="error">As palavras-passe não coincidem.</Alert>}
-      <Input label="Nome completo" value={f.full_name} onChange={set("full_name")} minLength={2} required />
+      <GoogleButton onCredential={(c) => { a.reset(); void a.run(async () => { await loginWithGoogle(c); nav("/", { replace: true }); }); }} />
       <Input label="Email" type="email" autoComplete="email" value={f.email} onChange={set("email")} required />
-      <Input label="Telefone (opcional)" type="tel" value={f.phone} onChange={set("phone")} placeholder="+244 9xx xxx xxx" />
       <Input label="Palavra-passe" type="password" autoComplete="new-password" value={f.password} onChange={set("password")}
         hint="Mínimo 10 caracteres, com maiúscula, minúscula e dígito." minLength={10} required />
       <Input label="Confirmar palavra-passe" type="password" autoComplete="new-password" value={f.confirm}
         onChange={set("confirm")} required />
       <button disabled={a.busy}>{a.busy ? "A criar…" : "Criar conta"}</button>
-      <p className="links">Já tem conta? <Link to="/login">Entrar</Link></p>
+      <p className="links">Já tem conta? <Link to="/login">Entrar</Link> · <Link to="/terms">Termos</Link></p>
     </form>
   );
 }

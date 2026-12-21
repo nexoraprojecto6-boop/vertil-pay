@@ -3,12 +3,12 @@ import { P2pApi } from "../api/p2p";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, Badge, Card, Loading, label } from "../components/ui";
 import { useLoad } from "../utils/hooks";
-import { fmtLocal, fmtUsdc, getDisplayCurrency, TERMINAL } from "../utils/usdc";
+import { displayCurrencyOf, fmtLocal, fmtUsdc, TERMINAL } from "../utils/usdc";
 
 export function Dashboard() {
   const { user } = useAuth();
-  const display = getDisplayCurrency();
-  const wallet = useLoad(() => P2pApi.wallet(display || undefined));
+  const display = displayCurrencyOf(user);
+  const wallet = useLoad(() => P2pApi.wallet(display && display !== "USDC" ? display : undefined));
   const orders = useLoad(() => P2pApi.orders());
   const active = orders.data?.filter((o) => !TERMINAL.includes(o.status)).length ?? 0;
   return (
