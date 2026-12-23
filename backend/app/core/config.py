@@ -104,6 +104,26 @@ class Settings(BaseSettings):
     p2p_require_phone: bool = True               # exige telefone verificado antes do primeiro depósito
     p2p_min_age: int = 18
 
+    # --- Administrador inicial e modo de teste (tudo por variáveis de ambiente) ---
+    admin_email: str | None = None               # cria o admin no arranque se ainda não existir
+    admin_password: str | None = None            # só para a criação inicial; remova a variável depois
+    admin_name: str = "Administrador"
+    admin_country: str = "AO"
+    admin_reset_password: bool = False           # true = repõe a palavra-passe do admin (desligue a seguir)
+    test_features_enabled: bool = False          # liga o crédito de teste (NUNCA em produção)
+    test_credit_max_usdc: Decimal = Decimal("1000.00")       # máximo por crédito
+    test_credit_user_cap_usdc: Decimal = Decimal("5000.00")  # máximo acumulado por utilizador
+    maintenance_interval_seconds: int = 30       # prazos e congelamentos automáticos (sem worker)
+    support_email: str | None = None
+    support_whatsapp: str | None = None          # só dígitos com indicativo, ex.: 244923456789
+
+    # --- P2P: segurança ---
+    p2p_require_proof: bool = True               # "Já paguei" exige comprovativo
+    p2p_confirm_deadline_minutes: int = 30       # tempo para o receptor confirmar; depois congela o parceiro
+    p2p_proof_max_bytes: int = 950_000           # abaixo do limite de corpo dos pedidos (MAX_REQUEST_BODY_BYTES)
+    p2p_chat_max_chars: int = 1000
+    p2p_chat_rate_per_minute: int = 20
+
     # --- Fornecedores de pagamento ---
     payment_provider: str = "mock"
     allow_mock_providers: bool = True
@@ -154,6 +174,8 @@ class Settings(BaseSettings):
                 problems.append("EMAIL_BACKEND=console não é permitido")
             if self.email_backend == "resend" and not self.email_api_key:
                 problems.append("EMAIL_API_KEY em falta para EMAIL_BACKEND=resend")
+            if self.test_features_enabled:
+                problems.append("TEST_FEATURES_ENABLED não é permitido")
             if self.p2p_require_phone and self.phone_verification_mode == "demo":
                 problems.append("PHONE_VERIFICATION_MODE=demo não é permitido")
             if problems:

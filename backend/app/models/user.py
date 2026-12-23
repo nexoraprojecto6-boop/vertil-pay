@@ -58,6 +58,8 @@ class User(Base, UUIDPk, Timestamps):
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     google_sub: Mapped[str | None] = mapped_column(String(64), unique=True, index=True)
     display_currency: Mapped[str | None] = mapped_column(String(8))
+    referral_code: Mapped[str | None] = mapped_column(String(12), unique=True, index=True)
+    referred_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
     role: Mapped[Role] = relationship(lazy="joined")
 
     @property

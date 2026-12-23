@@ -46,13 +46,21 @@ export interface P2PMethod {
 export interface P2PPartner {
   id: string; user_id: string; email: string | null; full_name: string | null; status: string; online: boolean;
   per_order_max_usdc: string; daily_limit_usdc: string; reason: string | null; last_seen_at: string | null;
+  frozen_at: string | null; frozen_amount: string; freeze_reason: string | null;
 }
+export interface P2PMessage { id: string; sender_role: "user" | "partner"; body: string; created_at: string | null }
+export interface P2PProofInfo { id: string; filename: string; content_type: string; size: number; uploader_role: string; created_at: string | null }
+export interface ReconIssue { kind: string; [k: string]: unknown }
+export interface ReconResult { ok: boolean; checked: Record<string, number>; discrepancies: ReconIssue[] }
+export interface TestMode { enabled: boolean; environment: string; max_credit_usdc: string; user_cap_usdc: string }
+export interface Diagnostics { ok: boolean; missing_constants: string[]; environment: string; test_features: boolean; phone_verification_mode: string }
 export interface P2POrderLite {
   id: string; reference: string; type: string; status: string; usdc_amount: string; currency: string;
   local_amount: string; created_at: string | null;
 }
 export interface P2PDispute {
   id: string; order_id: string; reason: string; status: string; created_at: string | null; order: P2POrderLite | null;
+  auto: boolean;
 }
 
 export const P2P = {
@@ -71,5 +79,17 @@ export const P2P = {
   disputes: () => api<P2PDispute[]>("/p2p/admin/disputes"),
   resolve: (id: string, resolution: "RELEASE" | "REFUND", note: string) =>
     api<unknown>(`/p2p/admin/disputes/${id}/resolve`, { method: "POST", body: { resolution, note: note || null } }),
+  unfreeze: (id: string, reason: string) =>
+    api<P2PPartner>(`/p2p/admin/partners/${id}/unfreeze`, { method: "POST", body: { reason } }),
+  messages: (orderId: string) => api<P2PMessage[]>(`/p2p/admin/orders/${orderId}/messages`),
+  proofs: (orderId: string) => api<P2PProofInfo[]>(`/p2p/admin/orders/${orderId}/proofs`),
+  proofBlob: (proofId: string) => apiBlob(`/p2p/admin/proofs/${proofId}`),
+  reconcile: () => api<ReconResult>("/p2p/admin/reconciliation/run", { method: "POST" }),
+  releaseOrphan: (wallet_id: string, amount: string, reason: string) =>
+    api<{ released: string }>("/p2p/admin/reconciliation/release-orphan", { method: "POST", body: { wallet_id, amount, reason } }),
+  testMode: () => api<TestMode>("/p2p/admin/test-mode"),
+  testCredit: (email: string, amount: string) =>
+    api<{ email: string; credited: string }>("/p2p/admin/test-credit", { method: "POST", body: { email, amount } }),
+  diagnostics: () => api<Diagnostics>("/p2p/admin/diagnostics"),
   expire: () => api<{ expired: number }>("/p2p/admin/expire", { method: "POST" }),
 };

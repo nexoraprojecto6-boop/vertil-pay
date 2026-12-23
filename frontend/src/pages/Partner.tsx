@@ -48,7 +48,13 @@ export function PartnerPage() {
       {me.data && profile && (
         <Card title="O seu estado">
           <p><Badge status={profile.status} /> {statusText(profile.status)}</p>
-          {profile.reason && <Alert kind="warn">{profile.reason}</Alert>}
+          {profile.frozen_at && (
+            <Alert kind="error">
+              Saldo congelado ({fmtUsdc(profile.frozen_amount)}): {profile.freeze_reason}. Só a administração o pode libertar,
+              depois de analisar as disputas. Use o suporte.
+            </Alert>
+          )}
+          {profile.reason && !profile.frozen_at && <Alert kind="warn">{profile.reason}</Alert>}
           {profile.status === "APPLIED" && <p className="muted">A candidatura está em análise. Entretanto adicione os métodos que atende e mantenha pelo menos {fmtUsdc(me.data.min_balance_usdc)} na carteira.</p>}
           {wallet.data && <p className="muted">Saldo disponível: {fmtUsdc(wallet.data.available)}</p>}
           <ul className="p2p-kv">

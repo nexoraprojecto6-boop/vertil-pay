@@ -94,6 +94,9 @@ class PartnerService:
         p = self._get(profile_id)
         if p.status == PartnerStatus.REJECTED:
             raise UnprocessableError("Candidatura rejeitada.", code="PARTNER_REJECTED")
+        if p.frozen_at is not None:
+            raise UnprocessableError("Parceiro com saldo congelado: liberte o saldo primeiro (com auditoria).",
+                                     code="PARTNER_FROZEN")
         have = available_usdc(self.db, self.settings, p.user_id)
         need = self.settings.p2p_partner_min_balance_usdc
         if have < need:

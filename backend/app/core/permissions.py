@@ -19,6 +19,8 @@ class Perm(StrEnum):
     P2P_PARTNERS_REVIEW = "p2p:partners_review"
     P2P_DISPUTES_RESOLVE = "p2p:disputes_resolve"
     FX_MANAGE = "fx:manage"
+    P2P_FREEZE_RELEASE = "p2p:freeze_release"   # só ADMIN: libertar saldo congelado de parceiro
+    TEST_FUNDS = "p2p:test_funds"                # só ADMIN: crédito de teste (nunca em produção)
 
 
 ROLE_PERMISSIONS: dict[RoleName, set[Perm]] = {

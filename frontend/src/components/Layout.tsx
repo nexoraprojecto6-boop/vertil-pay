@@ -1,11 +1,12 @@
 import { NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { ProfileMenu } from "./ProfileMenu";
 import { RateChip } from "./RateChip";
 import { Loading } from "./ui";
 
 const NAV = [
   ["/", "Início"], ["/deposit", "Depositar"], ["/withdrawals", "Levantar"], ["/exchange", "Trocar"],
-  ["/activity", "Atividade"], ["/wallets", "Carteira"], ["/partner", "Parceiro P2P"], ["/profile", "Perfil"],
+  ["/activity", "Atividade"], ["/wallets", "Carteira"],
 ] as const;
 
 /** Só exige sessão (usado no registo em etapas, sem menu). */
@@ -27,7 +28,6 @@ export function ProtectedLayout() {
     <div className="shell">
       <aside>
         <div className="brand">VERTIL <b>PAY</b></div>
-        <RateChip />
         <nav>
           {NAV.map(([to, text]) => (
             <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => (isActive ? "active" : "")}>{text}</NavLink>
@@ -38,7 +38,10 @@ export function ProtectedLayout() {
           <button className="ghost" onClick={() => void logout()}>Terminar sessão</button>
         </div>
       </aside>
-      <main><Outlet /></main>
+      <main>
+        <header className="p2p-topbar"><RateChip /><ProfileMenu /></header>
+        <Outlet />
+      </main>
     </div>
   );
 }

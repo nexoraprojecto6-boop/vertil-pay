@@ -7,7 +7,8 @@ const NAV: [string, string, boolean][] = [
   ["/", "Resumo", false], ["/identity", "Identidade", false], ["/withdrawals", "Levantamentos", false],
   ["/payments", "Pagamentos", false], ["/alerts", "Alertas de fraude", false], ["/users", "Utilizadores", false],
   ["/p2p/partners", "Parceiros P2P", false], ["/p2p/disputes", "Disputas P2P", false],
-  ["/p2p/rates", "Câmbio e métodos", true],
+  ["/p2p/rates", "Câmbio e métodos", true], ["/p2p/reconciliation", "Reconciliação P2P", true],
+  ["/p2p/test", "Modo de teste", true],
   ["/audit", "Auditoria", true], ["/reconciliation", "Reconciliação", true],
 ];
 

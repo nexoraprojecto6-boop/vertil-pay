@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, apiBlob } from "./client";
 
 export type OrderType = "BUY_USDC" | "SELL_USDC";
 export type Role = "user" | "partner";
@@ -23,7 +23,12 @@ export interface Order {
 export interface PartnerProfile {
   id: string; user_id: string; status: string; online: boolean; per_order_max_usdc: string;
   daily_limit_usdc: string; reason: string | null; last_seen_at: string | null;
+  frozen_at: string | null; frozen_amount: string; freeze_reason: string | null;
 }
+export interface ProofInfo {
+  id: string; filename: string; content_type: string; size: number; uploader_role: Role; created_at: string | null;
+}
+export interface ChatMessage { id: string; sender_role: Role; body: string; created_at: string | null }
 export interface PartnerMe {
   partner: PartnerProfile | null; min_balance_usdc: string;
   methods?: { method_id: string; min_local: string; max_local: string; active: boolean }[];
@@ -47,6 +52,17 @@ export const P2pApi = {
   cancel: (id: string) => api<Order>(`/p2p/orders/${id}/cancel`, { method: "POST" }),
   dispute: (id: string, reason: string) =>
     api<{ id: string }>(`/p2p/orders/${id}/dispute`, { method: "POST", body: { reason } }),
+
+  uploadProof: (id: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return api<ProofInfo>(`/p2p/orders/${id}/proof`, { method: "POST", form });
+  },
+  proofs: (id: string) => api<ProofInfo[]>(`/p2p/orders/${id}/proofs`),
+  proofBlob: (proofId: string) => apiBlob(`/p2p/proofs/${proofId}`),
+  messages: (id: string) => api<ChatMessage[]>(`/p2p/orders/${id}/messages`),
+  sendMessage: (id: string, body: string) =>
+    api<ChatMessage>(`/p2p/orders/${id}/messages`, { method: "POST", body: { body } }),
 
   partnerMe: () => api<PartnerMe>("/p2p/partner/me"),
   partnerApply: () => api<PartnerProfile>("/p2p/partner/apply", { method: "POST" }),

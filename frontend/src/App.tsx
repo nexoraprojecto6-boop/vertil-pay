@@ -6,12 +6,14 @@ import { Dashboard } from "./pages/Dashboard";
 import { DepositPage } from "./pages/Deposit";
 import { ExchangePage } from "./pages/Exchange";
 import { IdentityPage } from "./pages/Identity";
+import { InvitePage } from "./pages/Invite";
 import { OnboardingPage } from "./pages/Onboarding";
 import { PartnerPage } from "./pages/Partner";
 import { PayPage } from "./pages/Pay";
 import { ProfilePage } from "./pages/Profile";
 import { ForgotPage, LoginPage, RegisterPage, ResetPage, VerifyEmailPage } from "./pages/PublicPages";
 import { SecurityPage } from "./pages/Security";
+import { SupportPage } from "./pages/Support";
 import { TermsPage } from "./pages/Terms";
 import { TransactionsPage } from "./pages/Transactions";
 import { WalletsPage } from "./pages/Wallets";
@@ -40,6 +42,8 @@ export default function App() {
         <Route path="/activity" element={<ActivityPage />} />
         <Route path="/partner" element={<PartnerPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/support" element={<SupportPage />} />
+        <Route path="/invite" element={<InvitePage />} />
         <Route path="/pay" element={<PayPage />} />
         <Route path="/transactions" element={<TransactionsPage />} />
         <Route path="/identity" element={<IdentityPage />} />

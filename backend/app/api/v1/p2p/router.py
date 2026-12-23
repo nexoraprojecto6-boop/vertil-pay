@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.p2p._deps import get_current_user, get_db, require_perm
 from app.core.config import Settings, get_settings
+from app.core.exceptions import UnprocessableError
 from app.core.constants_p2p import DisputeResolution, P2POrderType, PartnerStatus
 from app.core.permissions import Perm
 from app.models.p2p import P2POrder
@@ -45,7 +46,8 @@ def order_dict(o, show_details: bool = False) -> dict:
 def profile_dict(p) -> dict:
     return {"id": str(p.id), "user_id": str(p.user_id), "status": p.status.value, "online": p.online,
             "per_order_max_usdc": str(p.per_order_max_usdc), "daily_limit_usdc": str(p.daily_limit_usdc),
-            "reason": p.reason, "last_seen_at": _iso(p.last_seen_at)}
+            "reason": p.reason, "last_seen_at": _iso(p.last_seen_at),
+            "frozen_at": _iso(p.frozen_at), "frozen_amount": str(p.frozen_amount), "freeze_reason": p.freeze_reason}
 
 
 # ---------------------------------------------------------------- carteira e câmbio
@@ -59,9 +61,12 @@ def my_wallet(display: str | None = None, user=Depends(get_current_user), db: Se
            "available": str(available), "reserved": str(reserved)}
     if display and display.upper() != settings.default_currency:
         fx = FxService(db, settings)
-        out["display"] = {"currency": display.upper(), "available": str(fx.convert(available, settings.default_currency,
-                                                                                    display)),
-                          "reserved": str(fx.convert(reserved, settings.default_currency, display))}
+        try:
+            out["display"] = {"currency": display.upper(),
+                              "available": str(fx.convert(available, settings.default_currency, display)),
+                              "reserved": str(fx.convert(reserved, settings.default_currency, display))}
+        except UnprocessableError:
+            pass  # sem taxa para esta moeda: mostra só o USDC
     return out
 
 
@@ -323,7 +328,7 @@ def admin_disputes(admin=Depends(require_perm(Perm.P2P_DISPUTES_RESOLVE)), db: S
     for d in P2POrderService(db, settings).list_disputes():
         o = db.get(P2POrder, d.order_id)
         out.append({"id": str(d.id), "order_id": str(d.order_id), "reason": d.reason, "status": d.status.value,
-                    "created_at": _iso(d.created_at),
+                    "created_at": _iso(d.created_at), "auto": d.auto,
                     "order": order_dict(o) if o else None})
     return out
 

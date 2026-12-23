@@ -3,6 +3,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import EmailStr, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.v1.p2p._deps import get_current_user, get_db
@@ -11,6 +12,7 @@ from app.notifications.email import NotificationService, build_email_backend
 from app.onboarding import countries
 from app.onboarding.service import OnboardingService
 from app.schemas.common import StrictModel
+from app.models.user import User
 from app.schemas.user import user_out
 from app.services.auth import AuthService
 
@@ -35,7 +37,8 @@ def _tokens(pair) -> dict:
 def public_config(settings: Settings = Depends(get_settings)):
     return {"google_client_id": settings.google_client_id, "phone_verification_mode": settings.phone_verification_mode,
             "p2p_require_phone": settings.p2p_require_phone, "terms_version": settings.terms_version,
-            "min_age": settings.p2p_min_age}
+            "min_age": settings.p2p_min_age, "support_email": settings.support_email,
+            "support_whatsapp": settings.support_whatsapp}
 
 
 @router.get("/countries")
@@ -47,6 +50,7 @@ def list_countries(all: bool = False, settings: Settings = Depends(get_settings)
 class SimpleRegisterIn(StrictModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+    ref: str | None = Field(default=None, max_length=12)  # código de convite
 
 
 @router.post("/register", status_code=202)
@@ -54,8 +58,15 @@ def register(body: SimpleRegisterIn, request: Request, db: Session = Depends(get
              settings: Settings = Depends(get_settings)):
     """Conta só com email e palavra-passe (os restantes dados vêm nas etapas seguintes)."""
     email = body.email.strip().lower()
+    existed = db.scalar(select(User).where(User.email == email)) is not None
     _auth(db, settings).register(email=email, password=body.password, full_name=email.split("@")[0][:200] or "Utilizador",
                                  phone=None, country=countries.UNSET, ip=_ip(request))
+    if body.ref and not existed:  # associa o convite só a contas novas
+        inviter = db.scalar(select(User).where(User.referral_code == body.ref.strip().upper()))
+        created = db.scalar(select(User).where(User.email == email))
+        if inviter is not None and created is not None and created.referred_by is None and inviter.id != created.id:
+            created.referred_by = inviter.id
+            db.commit()
     return {"message": "Se os dados forem válidos, enviámos um código de confirmação para o seu email."}
 
 

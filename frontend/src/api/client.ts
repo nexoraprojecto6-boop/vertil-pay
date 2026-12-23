@@ -94,6 +94,24 @@ export async function api<T>(path: string, opts: Options = {}, retried = false):
   return data as T;
 }
 
+/** Descarrega um ficheiro protegido (ex.: comprovativo) com o token de sessão. */
+export async function apiBlob(path: string, retried = false): Promise<Blob> {
+  const headers: Record<string, string> = {};
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, { headers });
+  } catch {
+    throw new ApiError(0, "NETWORK_ERROR", "Sem ligação ao servidor. Verifique a sua rede e tente novamente.");
+  }
+  if (res.status === 401 && !retried && tokens.hasRefresh()) {
+    if (await refreshSession()) return apiBlob(path, true);
+    onSessionExpired?.();
+  }
+  if (!res.ok) throw toError(res, await parse(res));
+  return res.blob();
+}
+
 /** Texto amigável para mostrar ao utilizador (inclui o ID do pedido para o suporte). */
 export function errorText(e: unknown): string {
   if (e instanceof ApiError) {
@@ -101,5 +119,6 @@ export function errorText(e: unknown): string {
       ? ` Requisitos em falta: ${(e.details as string[]).join(", ")}.` : "";
     return `${e.message}${detail}${e.requestId ? ` (ref. ${e.requestId.slice(0, 8)})` : ""}`;
   }
+  if (e instanceof Error && e.message) return e.message;
   return "Ocorreu um erro inesperado.";
 }

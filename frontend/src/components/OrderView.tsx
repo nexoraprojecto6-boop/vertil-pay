@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { errorText } from "../api/client";
 import { P2pApi, type Order, type Role } from "../api/p2p";
-import { Alert, Badge, Loading } from "./ui";
+import { compressImage } from "../utils/image";
 import { fmtLocal, fmtNum, statusText, TERMINAL } from "../utils/usdc";
+import { OrderChat } from "./OrderChat";
+import { ProofList } from "./ProofList";
+import { Alert, Badge, Loading } from "./ui";
 
 function guide(o: Order, role: Role): string {
   const buy = o.type === "BUY_USDC";
@@ -14,22 +17,22 @@ function guide(o: Order, role: Role): string {
         : "Pedido disponível. Aceite para ficar com ele.";
     case "ASSIGNED":
       if (buy) return role === "user"
-        ? `Um parceiro aceitou. Pague ${local} com os dados abaixo e depois toque em “Já paguei”.`
+        ? `Um parceiro aceitou. Pague ${local} com os dados abaixo e toque em “Já paguei”: vai ser pedido o comprovativo.`
         : `Aceitou o pedido (o seu USDC ficou retido). Aguarde o pagamento de ${local}.`;
       return role === "user"
         ? `Um parceiro aceitou. Vai pagar-lhe ${local} nos dados que indicou. Aguarde.`
-        : `Pague ${local} ao cliente nos dados abaixo e depois toque em “Já paguei”.`;
+        : `Pague ${local} ao cliente nos dados abaixo e toque em “Já paguei”: vai ser pedido o comprovativo.`;
     case "PAID":
       if (buy) return role === "user"
-        ? "Pagamento marcado. O parceiro vai confirmar a receção e o USDC entra na sua carteira."
-        : `O cliente marcou o pagamento. Confirme só depois de receber ${local} na sua conta.`;
+        ? "Pagamento e comprovativo enviados. O parceiro tem de confirmar a receção; se não o fizer a tempo, a equipa analisa e o saldo dele é congelado."
+        : `O cliente marcou o pagamento e enviou o comprovativo. Confirme só depois de receber ${local}. Se não confirmar a tempo, o seu saldo é congelado automaticamente.`;
       return role === "user"
         ? `O parceiro marcou o pagamento. Confirme só depois de receber ${local}.`
         : "Pagamento marcado. Aguarde a confirmação do cliente.";
     case "COMPLETED": return "Operação concluída.";
     case "CANCELLED": return o.cancel_reason ? `Cancelada: ${o.cancel_reason}` : "Cancelada.";
     case "EXPIRED": return "Nenhum parceiro aceitou a tempo. Pode tentar de novo.";
-    case "DISPUTED": return "Em disputa. A equipa vai analisar e decidir.";
+    case "DISPUTED": return "Em disputa. A equipa vai analisar os comprovativos e a conversa e decidir.";
     default: return "";
   }
 }
@@ -37,13 +40,27 @@ function guide(o: Order, role: Role): string {
 export function OrderView({ order, role, onChange }: { order: Order; role: Role; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [proof, setProof] = useState("");
   const [reason, setReason] = useState("");
   const [disputing, setDisputing] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [proofKey, setProofKey] = useState("0");
+  const fileRef = useRef<HTMLInputElement>(null);
 
   async function act(fn: () => Promise<unknown>) {
     setBusy(true); setErr(null);
     try { await fn(); setDisputing(false); setReason(""); onChange(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  }
+  /** "Já paguei": pede o comprovativo, envia-o e só depois marca como pago. */
+  async function onProofPicked(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    await act(async () => {
+      const small = await compressImage(file);
+      await P2pApi.uploadProof(order.id, small);
+      setProofKey(String(Date.now()));
+      await P2pApi.paid(order.id);
+    });
   }
 
   const buy = order.type === "BUY_USDC";
@@ -57,6 +74,8 @@ export function OrderView({ order, role, onChange }: { order: Order; role: Role;
   const canConfirm = order.status === "PAID" && role === receiver;
   const canCancel = role === "user" && (order.status === "OPEN" || order.status === "ASSIGNED");
   const canDispute = order.status === "ASSIGNED" || order.status === "PAID";
+  const hasChat = order.partner_assigned;
+  const chatWritable = ["ASSIGNED", "PAID", "DISPUTED"].includes(order.status);
   const youReceive = buy && role === "user" ? `${fmtNum(Number(order.usdc_amount) - Number(order.fee_usdc))} USDC` : null;
 
   return (
@@ -76,7 +95,6 @@ export function OrderView({ order, role, onChange }: { order: Order; role: Role;
         {order.pay_deadline_at && order.status === "ASSIGNED" && (
           <li><span>Pagar até</span><span>{new Date(order.pay_deadline_at).toLocaleString("pt-PT")}</span></li>
         )}
-        {order.proof_reference && <li><span>Comprovativo</span><span>{order.proof_reference}</span></li>}
       </ul>
       {showDetails && (
         <>
@@ -94,15 +112,11 @@ export function OrderView({ order, role, onChange }: { order: Order; role: Role;
           </ul>
         </>
       )}
+      {hasChat && <ProofList orderId={order.id} refreshKey={`${order.status}-${proofKey}`} />}
       {err && <Alert kind="error">{err}</Alert>}
-      {canMarkPaid && (
-        <div className="p2p-field">
-          <label htmlFor={`proof-${order.id}`}>Referência do comprovativo (opcional)</label>
-          <input id={`proof-${order.id}`} value={proof} onChange={(e) => setProof(e.target.value)} maxLength={255} />
-        </div>
-      )}
+      <input ref={fileRef} type="file" accept="image/*,application/pdf" hidden onChange={(e) => void onProofPicked(e)} />
       <div className="p2p-actions">
-        {canMarkPaid && <button disabled={busy} onClick={() => void act(() => P2pApi.paid(order.id, proof))}>Já paguei</button>}
+        {canMarkPaid && <button disabled={busy} onClick={() => fileRef.current?.click()}>{busy ? "A enviar…" : "Já paguei"}</button>}
         {canConfirm && (
           <button disabled={busy} onClick={() => void act(() => P2pApi.confirm(order.id))}>
             {buy ? "Recebi o pagamento, libertar USDC" : "Recebi o pagamento"}
@@ -110,7 +124,9 @@ export function OrderView({ order, role, onChange }: { order: Order; role: Role;
         )}
         {canCancel && <button className="ghost" disabled={busy} onClick={() => void act(() => P2pApi.cancel(order.id))}>Cancelar</button>}
         {canDispute && !disputing && <button className="ghost" disabled={busy} onClick={() => setDisputing(true)}>Abrir disputa</button>}
+        {hasChat && <button className="ghost" onClick={() => setChatOpen(!chatOpen)}>{chatOpen ? "Fechar conversa" : "Conversa"}</button>}
       </div>
+      {canMarkPaid && <p className="muted">Ao tocar em “Já paguei” escolha a foto ou captura do comprovativo.</p>}
       {disputing && (
         <div className="p2p-field">
           <label htmlFor={`dispute-${order.id}`}>Explique o problema</label>
@@ -121,6 +137,7 @@ export function OrderView({ order, role, onChange }: { order: Order; role: Role;
           </div>
         </div>
       )}
+      {hasChat && chatOpen && <OrderChat orderId={order.id} role={role} canWrite={chatWritable} />}
     </div>
   );
 }

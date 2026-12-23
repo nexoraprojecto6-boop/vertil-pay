@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, ForeignKey, Index, Integer, JSON, Numeric, String, Text, UniqueConstraint, Uuid
+from sqlalchemy import Boolean, ForeignKey, Index, Integer, JSON, LargeBinary, Numeric, String, Text, UniqueConstraint, Uuid, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.constants_p2p import DisputeResolution, DisputeStatus, P2POrderStatus, P2POrderType, PartnerStatus
@@ -58,6 +58,10 @@ class PartnerProfile(Base, UUIDPk, Timestamps):
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
     reviewed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     reason: Mapped[str | None] = mapped_column(String(255))
+    # congelamento automático (parceiro não confirmou a tempo): só um admin liberta, com auditoria
+    frozen_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    frozen_amount: Mapped[Decimal] = mapped_column(MONEY, default=Decimal("0"), server_default="0", nullable=False)
+    freeze_reason: Mapped[str | None] = mapped_column(String(255))
 
 
 class PartnerMethod(Base, UUIDPk, Timestamps):
@@ -120,3 +124,25 @@ class P2PDispute(Base, UUIDPk, Timestamps):
     resolved_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
     resolved_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     resolution_note: Mapped[str | None] = mapped_column(Text)
+    auto: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+
+
+class P2PMessage(Base, UUIDPk, CreatedAt):
+    """Conversa da ordem (texto simples). Fica guardada para auditoria e disputas."""
+    __tablename__ = "p2p_messages"
+    __table_args__ = (Index("ix_p2p_messages_order_created", "order_id", "created_at"),)
+    order_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("p2p_orders.id"), nullable=False)
+    sender_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class P2PProof(Base, UUIDPk, CreatedAt):
+    """Comprovativo de pagamento. Guardado na base de dados (o disco do Render grátis é efémero)."""
+    __tablename__ = "p2p_proofs"
+    order_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("p2p_orders.id"), index=True, nullable=False)
+    uploader_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), nullable=False)
+    filename: Mapped[str] = mapped_column(String(200), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    size: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)

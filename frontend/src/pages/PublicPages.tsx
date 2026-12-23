@@ -57,6 +57,8 @@ export function LoginPage() {
 export function RegisterPage() {
   const { loginWithGoogle } = useAuth();
   const nav = useNavigate();
+  const [params] = useSearchParams();
+  const ref = params.get("ref") ?? "";
   const [f, setF] = useState({ email: "", password: "", confirm: "" });
   const [sent, setSent] = useState(false);
   const [mismatch, setMismatch] = useState(false);
@@ -67,7 +69,7 @@ export function RegisterPage() {
     e.preventDefault();
     if (f.password !== f.confirm) { setMismatch(true); return; }
     setMismatch(false);
-    const ok = await a.run(() => OnboardingApi.register({ email: f.email, password: f.password }));
+    const ok = await a.run(() => OnboardingApi.register({ email: f.email, password: f.password, ...(ref ? { ref } : {}) }));
     if (ok) setSent(true);
   }
 

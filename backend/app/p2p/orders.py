@@ -22,7 +22,8 @@ from app.core.exceptions import ConflictError, NotFoundError, UnprocessableError
 from app.core.money import q
 from app.finance.ledger.service import LedgerService, credit, debit
 from app.models.finance import LedgerAccount
-from app.models.p2p import (P2PDispute, P2POrder, P2POrderOffer, PartnerMethod, PartnerProfile, PaymentMethod)
+from app.models.p2p import (P2PDispute, P2POrder, P2POrderOffer, P2PProof, PartnerMethod, PartnerProfile,
+                            PaymentMethod)
 from app.models.system import Notification
 from app.models.user import User
 from app.onboarding.phone import phone_ok
@@ -269,6 +270,11 @@ class P2POrderService:
             raise UnprocessableError("Só quem paga em moeda local pode marcar como pago.", code="P2P_NOT_PAYER")
         if order.status != S.ASSIGNED:
             raise UnprocessableError("Estado inválido para esta ação.", code="P2P_INVALID_STATE")
+        if self.settings.p2p_require_proof and not self.db.scalar(
+                select(func.count()).select_from(P2PProof).where(P2PProof.order_id == order.id,
+                                                                 P2PProof.uploader_id == user.id)):
+            raise UnprocessableError("Envie o comprovativo do pagamento antes de marcar como pago.",
+                                     code="PROOF_REQUIRED")
         order.status, order.paid_at, order.proof_reference = S.PAID, _now(), (proof or None)
         other = self._partner_user_id(order) if role == "user" else order.user_id
         self._notify(other, "P2P_PAID", f"Pedido {order.reference}: pagamento marcado. Confirme a receção.")
